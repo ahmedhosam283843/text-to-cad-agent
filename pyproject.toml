@@ -1,0 +1,34 @@
+[project]
+name = "cadagent"
+version = "0.1.0"
+description = "Self-correcting text-to-CAD agent (LLM writes CadQuery, deterministic Python verifies)"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "cadquery>=2.4",
+    "trimesh",
+    "rtree",
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "pydantic>=2",
+    "langgraph>=0.3",
+    "langchain-ollama",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+hosted = ["langchain-anthropic"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cadagent = ["prompts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
