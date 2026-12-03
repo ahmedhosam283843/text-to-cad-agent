@@ -21,23 +21,54 @@ sys.path.insert(0, str(ROOT / "src"))
 from cadagent.config import Settings  # noqa: E402
 from cadagent.graph import run_spec  # noqa: E402
 
-FIELDS = ["model", "spec", "seed", "status", "success", "pass_at_1", "attempts", "final_score",
+FIELDS = ["model", "spec", "seed", "status", "success", "pass_at_1", "attempts", "stop_reason", "final_score",
           "input_tokens", "output_tokens", "llm_calls", "llm_time_s", "wall_time_s",
-          "failure_tags", "run_dir"]
-# Hosted reference price for "what would the same tokens cost" (USD per 1M tokens, in/out).
+          "failure_tags", "final_failed", "run_dir"]
+# The local model has no API fee; for comparison, what the same tokens would cost on a hosted
+# mid-size model (USD per 1M tokens, input/output).
 HOSTED_PRICE = (3.0, 15.0)
+MEANING = {   # plain-language failure modes, keyed by tag
+    "geom:bbox": "wrong overall size or proportions",
+    "geom:holes": "wrong number or diameter of holes",
+    "geom:through": "holes blind, overlapping, or breaking out of an edge",
+    "geom:pattern": "hole circle off-centre, wrong diameter or uneven spacing",
+    "geom:wall": "material too thin somewhere (e.g. around holes)",
+    "geom:thickness": "wrong wall/plate thickness",
+    "geom:parametric": "not parametric (changing a parameter breaks or ignores it)",
+    "geom:valid_solid": "not one closed solid (pieces not joined)",
+    "geom:mass": "over the mass budget",
+    "geom:engineering": "too flexible or weak for the load",
+    "api": "calls a CadQuery function that does not exist, or with wrong arguments",
+    "runtime": "Python error in the generated code",
+    "syntax": "code does not parse", "contract": "PARAMS/build()/result contract missing",
+    "forbidden": "forbidden import or call", "kernel": "CAD kernel (OpenCASCADE) operation failed",
+    "crash": "CAD process crashed", "timeout": "code ran too long",
+}
+
+
+def _tag(check: str) -> str:
+    return "geom:" + ("pattern" if check.startswith("pattern_") else check)
 
 
 def failure_tags(summary: dict) -> str:
+    """One tag per failed check (or error type) of every failed attempt."""
     tags = []
     for h in summary.get("attempt_history", []):
         if h["passed"]:
             continue
-        tags += [h["error_type"]] if h["error_type"] != "geometry" else [f"geom:{c}" for c in h["failed_checks"]]
+        tags += [h["error_type"]] if h["error_type"] != "geometry" else [_tag(c) for c in h["failed_checks"]]
     return ";".join(tags)
 
 
-def run_all(specs, seeds, models, max_attempts, out_csv: Path):
+def final_failed(summary: dict) -> str:
+    """What was still wrong with the exported (best) attempt of a run that did not succeed."""
+    best = next((h for h in summary.get("attempt_history", []) if h["attempt"] == summary.get("final_attempt")), None)
+    if summary.get("success") or best is None:
+        return ""
+    return ";".join([best["error_type"]] if best["error_type"] != "geometry" else [_tag(c) for c in best["failed_checks"]])
+
+
+def run_all(specs, seeds, models, max_attempts, out_csv: Path, spec_model=None):
     new = not out_csv.exists()
     with open(out_csv, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
@@ -47,14 +78,18 @@ def run_all(specs, seeds, models, max_attempts, out_csv: Path):
             for spec in specs:
                 for seed in seeds:
                     s = Settings(model=model, seed=seed, max_attempts=max_attempts, auto=True)
-                    print(f"=== {model} | {spec.stem} | seed {seed}", flush=True)
+                    if spec_model is not None:
+                        s.spec_model = spec_model
+                    label = f"{model} + {s.spec_model}" if s.spec_model and s.spec_model != model else model
+                    print(f"=== {label} | {spec.stem} | seed {seed}", flush=True)
                     try:
                         sm = run_spec(spec.read_text(encoding="utf-8"), spec.stem, s, tag=f"s{seed}")
                         row = {k: sm.get(k) for k in FIELDS if k in sm}
-                        row.update(model=model, spec=spec.stem, seed=seed, failure_tags=failure_tags(sm))
+                        row.update(model=label, spec=spec.stem, seed=seed, failure_tags=failure_tags(sm),
+                                   final_failed=final_failed(sm))
                     except Exception as e:  # noqa: BLE001
                         traceback.print_exc()
-                        row = {"model": model, "spec": spec.stem, "seed": seed, "status": "crash",
+                        row = {"model": label, "spec": spec.stem, "seed": seed, "status": "crash",
                                "success": False, "failure_tags": f"agent_crash:{type(e).__name__}"}
                     print(f"    -> {row.get('status')} in {row.get('attempts')} attempts", flush=True)
                     w.writerow(row)
@@ -63,26 +98,54 @@ def run_all(specs, seeds, models, max_attempts, out_csv: Path):
 
 def report(out_csv: Path, out_md: Path):
     rows = list(csv.DictReader(open(out_csv, encoding="utf-8")))
-    groups = defaultdict(list)
-    for r in rows:
-        groups[(r["model"], r["spec"])].append(r)
+    if not rows:
+        print("no results yet")
+        return
     num = lambda r, k: float(r[k]) if r.get(k) not in (None, "") else 0.0  # noqa: E731
-    lines = ["# Evaluation results", "",
-             "| model | spec | runs | pass@1 | pass@N | mean attempts | in tok | out tok | LLM s | wall s | hosted-equiv $ |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for (m, s), rs in sorted(groups.items()):
+    yes = lambda r, k: r.get(k) == "True"  # noqa: E731
+
+    def stats(rs):
         n = len(rs)
-        p1 = sum(r["pass_at_1"] == "True" for r in rs) / n
-        pn = sum(r["success"] == "True" for r in rs) / n
-        mean = lambda k: st.mean(num(r, k) for r in rs)  # noqa: E731
+        mean = lambda k, sub=rs: st.mean(num(r, k) for r in sub) if sub else float("nan")  # noqa: E731
+        ok = [r for r in rs if yes(r, "success")]
         hosted = (mean("input_tokens") * HOSTED_PRICE[0] + mean("output_tokens") * HOSTED_PRICE[1]) / 1e6
-        lines.append(f"| {m} | {s} | {n} | {p1:.0%} | {pn:.0%} | {mean('attempts'):.1f} | {mean('input_tokens'):.0f} | "
-                     f"{mean('output_tokens'):.0f} | {mean('llm_time_s'):.0f} | {mean('wall_time_s'):.0f} | {hosted:.3f} |")
+        return (f"{n} | {sum(yes(r, 'success') for r in rs) / n:.0%} | {sum(yes(r, 'pass_at_1') for r in rs) / n:.0%} | "
+                f"{mean('attempts'):.1f} | {mean('attempts', ok):.1f} | {mean('input_tokens'):.0f} / "
+                f"{mean('output_tokens'):.0f} | {mean('llm_time_s'):.0f} | {mean('wall_time_s'):.0f} | {hosted:.3f}")
+
+    models = sorted({r["model"] for r in rows})
+    L = ["# Evaluation results", "",
+         f"Model(s): {', '.join(models)}. Every spec is run once per seed in `--auto` mode (default answers to the",
+         "clarifying questions). Success = all hard checks pass within the attempt limit.", "",
+         "## Success rate, attempts and cost per spec", "",
+         "| model | spec | runs | success rate | first-try success | mean attempts | attempts when successful "
+         "| tokens in / out | LLM time s | wall time s | hosted-equiv $ |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    by = defaultdict(list)
+    for r in rows:
+        by[(r["model"], r["spec"])].append(r)
+    for (m, s_), rs in sorted(by.items()):
+        L.append(f"| {m} | {s_} | {stats(rs)} |")
+    for m in models:
+        L.append(f"| {m} | **all specs** | {stats([r for r in rows if r['model'] == m])} |")
+    L += ["", "Cost: the local model has no API fee, so the cost of a spec is its run time and tokens. "
+          f"`hosted-equiv $` is what the same tokens would cost on a hosted model at ${HOSTED_PRICE[0]:g} / "
+          f"${HOSTED_PRICE[1]:g} per million input / output tokens. `attempts when successful` is nan if no run succeeded.",
+          "", "## Typical failure modes", "",
+          "What was still wrong in the exported model of runs that did not succeed (share of those runs):", "",
+          "| spec | failed runs | still failing at the end |", "|---|---|---|"]
+    for (m, s_), rs in sorted(by.items()):
+        failed = [r for r in rs if not yes(r, "success")]
+        c = Counter(t for r in failed for t in set((r.get("final_failed") or "").split(";")) if t)
+        top = ", ".join(f"{t} ({k / len(failed):.0%})" for t, k in c.most_common(4)) if failed else "-"
+        L.append(f"| {s_} | {len(failed)} / {len(rs)} | {top} |")
     tags = Counter(t for r in rows for t in (r.get("failure_tags") or "").split(";") if t)
-    lines += ["", "## Failure taxonomy (all failed attempts)", "", "| tag | count |", "|---|---|"]
-    lines += [f"| {t} | {c} |" for t, c in tags.most_common()]
-    out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines))
+    total = sum(tags.values())
+    L += ["", "All failed attempts, by failure mode:", "", "| failure mode | meaning | attempts | share |",
+          "|---|---|---|---|"]
+    L += [f"| {t} | {MEANING.get(t, '')} | {c} | {c / total:.0%} |" for t, c in tags.most_common()]
+    out_md.write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
 
 
 def main():
@@ -91,6 +154,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--models", nargs="*", default=[Settings().model])
     ap.add_argument("--max-attempts", type=int, default=5)
+    ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = same)')
     ap.add_argument("--report-only", action="store_true")
     args = ap.parse_args()
     out_dir = ROOT / "results"
@@ -99,8 +163,13 @@ def main():
     if not args.report_only:
         from cadagent.llm import LLMClient
         for m in args.models:
-            LLMClient(Settings(model=m)).preflight()
-        run_all([Path(s) for s in args.specs], list(range(args.seeds)), args.models, args.max_attempts, csv_path)
+            s = Settings(model=m)
+            if args.spec_model is not None:
+                s.spec_model = args.spec_model
+            LLMClient(s).preflight()
+            LLMClient(s, role="spec").preflight()
+        run_all([Path(s) for s in args.specs], list(range(args.seeds)), args.models, args.max_attempts, csv_path,
+                args.spec_model)
     report(csv_path, out_dir / "summary.md")
 
 

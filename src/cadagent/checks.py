@@ -47,7 +47,8 @@ def derive_checks(spec: PartSpec) -> list[Check]:
     if by_d:
         desc = ", ".join(f"{n} x diameter {d}" for d, n in by_d.items())
         checks.append(Check(id="holes", kind="holes", description=f"holes: {desc}",
-                            expected={"by_diameter": dict(by_d), "exact_total": True}))
+                            expected={"by_diameter": dict(by_d), "exact_total": True,
+                                      "stated": sorted({p.value for p in spec.params})}))
         if any(g.through for g in spec.holes):
             min_len = (t - 0.1) if t else 0.0
             checks.append(Check(id="through", kind="through",
@@ -128,8 +129,10 @@ def _check_holes(m: dict, c: Check) -> CheckResult:
         else:
             unmatched.append(h["diameter"])
     ok = all(got[d] == n for d, n in want.items())
+    # an opening whose diameter is a stated dimension (e.g. a bore the parse did not list as a hole) is not unexpected
+    extra = [u for u in unmatched if not any(abs(u - v) <= HOLE_D_TOL for v in c.expected.get("stated", []))]
     if c.expected.get("exact_total"):
-        ok = ok and not unmatched
+        ok = ok and not extra
     hint = ""
     if not ok:
         parts = []
@@ -142,12 +145,23 @@ def _check_holes(m: dict, c: Check) -> CheckResult:
                     parts.append(f"found a hole of diameter {u} = half of {d}: you passed a RADIUS where hole() expects a DIAMETER")
                 elif abs(u - 2 * d) <= HOLE_D_TOL:
                     parts.append(f"found a hole of diameter {u} = twice {d}: circle() takes a RADIUS, not a diameter")
-        if unmatched:
-            parts.append(f"unexpected hole diameters: {sorted(unmatched)}")
+        if extra:
+            parts.append(f"unexpected hole diameters: {sorted(extra)}")
         hint = "; ".join(parts)
     measured = ", ".join(f"{n}xØ{d}" for d, n in sorted(Counter(h["diameter"] for h in holes).items())) or "none"
     expected = ", ".join(f"{n}xØ{d}" for d, n in want.items())
     return CheckResult(id=c.id, passed=ok, hard=c.hard, measured=measured, expected=expected, hint=hint)
+
+
+def _axis_dist(a: dict, b: dict) -> float:
+    """Distance between two parallel hole axes."""
+    d = np.array(a["axis"], float)
+    v = np.array(b["center"], float) - np.array(a["center"], float)
+    return float(np.linalg.norm(v - v.dot(d) * d))
+
+
+def _xyz(h: dict) -> str:
+    return "(" + ", ".join(f"{x:.1f}" for x in h["center"]) + ")"
 
 
 def _check_through(m: dict, c: Check) -> CheckResult:
@@ -162,6 +176,14 @@ def _check_through(m: dict, c: Check) -> CheckResult:
     if partial:
         hint.append(f"{len(partial)} hole(s) break out of an edge or into another feature (coverage {[h['coverage_deg'] for h in partial]} deg); "
                     "move them so they are fully surrounded by material.")
+        overlaps = [(a, b) for i, a in enumerate(holes) for b in holes[i + 1:]
+                    if abs(abs(np.dot(a["axis"], b["axis"])) - 1) < 1e-6
+                    and _axis_dist(a, b) < (a["diameter"] + b["diameter"]) / 2]
+        if overlaps:
+            a, b = overlaps[0]
+            hint.append(f"{len(overlaps)} pair(s) of holes overlap each other, e.g. centres {_xyz(a)} and {_xyz(b)} are only "
+                        f"{_axis_dist(a, b):.1f} mm apart for Ø{a['diameter']:g}; place each hole once, with centres at "
+                        f"least d + {MIN_LIGAMENT:g} mm apart (do not cut several offset copies of one hole).")
     if not holes:
         hint.append("no holes found")
     return CheckResult(id=c.id, passed=ok, hard=c.hard,

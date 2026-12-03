@@ -1,17 +1,18 @@
-Your previous script (attempt {attempt}) did not meet the specification. Fix it.
+This script does not meet the specification yet. Fix it.
 
 ## Specification
 {spec_block}
 
-## Previous code
+## Script to fix{base_note}
 ```python
 {code}
 ```
 
-## What went wrong
+## What is wrong
 {problem}
 
 {hints}
 {history}
-Rules: keep what already works, change only what is needed to fix the failures above, keep the code contract
-(PARAMS dict, build(p), result = build()). Output exactly one ```python code block and nothing else.
+Fix every failure listed under "What is wrong". The code must change: returning the same script again is not
+allowed. Keep the code contract (PARAMS dict, build(p), result = build()).
+Output exactly one ```python code block and nothing else.

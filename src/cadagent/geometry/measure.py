@@ -24,12 +24,14 @@ from OCP.gp import gp_Pnt, gp_Vec
 
 # ====================================================================== holes
 def _canon_dir(d: np.ndarray) -> np.ndarray:
+    """Unit axis direction with a fixed sign, so the same axis always compares equal."""
     d = d / np.linalg.norm(d)
     i = int(np.argmax(np.abs(d)))
     return -d if d[i] < 0 else d
 
 
 def _frame(d: np.ndarray):
+    """Two perpendicular unit vectors in the plane across axis d (used to measure angles round it)."""
     ref = np.array([1.0, 0, 0]) if abs(d[0]) < 0.9 else np.array([0, 1.0, 0])
     e1 = ref - ref.dot(d) * d
     e1 /= np.linalg.norm(e1)
@@ -37,6 +39,7 @@ def _frame(d: np.ndarray):
 
 
 def _cylinder_faces(shape):
+    """Yield every cylindrical face with radius, axis, inward/outward flag, angular coverage and axial extent."""
     for f in shape.Faces():
         ad = BRepAdaptor_Surface(f.wrapped, True)
         if ad.GetType() != GeomAbs_Cylinder:
@@ -76,21 +79,19 @@ def _cylinder_faces(shape):
 
 
 def find_holes(shape, tol: float = 0.02) -> dict:
+    """Find the holes: merge inward cylinder faces on the same axis and radius into one hole each."""
     groups: list[dict] = []
-    n_outward = 0
     for c in _cylinder_faces(shape):
-        if not c["inward"]:
-            n_outward += 1
+        if not c["inward"]:          # outward cylinder = boss / round edge, not a hole
             continue
         for g in groups:
             if (abs(g["r"] - c["r"]) < tol and abs(abs(g["dir"].dot(c["dir"])) - 1) < 1e-6
                     and np.linalg.norm(g["q"] - c["q"]) < tol):
                 g["bins"] |= c["bins"]
                 g["tmin"], g["tmax"] = min(g["tmin"], c["tmin"]), max(g["tmax"], c["tmax"])
-                g["n_faces"] += 1
                 break
         else:
-            groups.append({**c, "n_faces": 1})
+            groups.append(dict(c))
 
     holes = []
     for g in groups:
@@ -103,10 +104,9 @@ def find_holes(shape, tol: float = 0.02) -> dict:
             "length": round(g["tmax"] - g["tmin"], 4),
             "coverage_deg": len(g["bins"]),
             "complete": len(g["bins"]) >= 358,
-            "n_faces": g["n_faces"],
         })
     holes.sort(key=lambda h: (-h["diameter"], h["center"]))
-    return {"holes": holes, "n_outward_cylinders": n_outward}
+    return {"holes": holes}
 
 
 def circular_pattern(holes: list[dict], centre: np.ndarray, axis: np.ndarray) -> dict:
@@ -136,6 +136,7 @@ def circular_pattern(holes: list[dict], centre: np.ndarray, axis: np.ndarray) ->
 
 # ====================================================================== wall thickness
 def wall_thickness(mesh: trimesh.Trimesh, n: int = 3000, seed: int = 0) -> dict:
+    """Wall thickness (min, p1, p5, median) by casting rays inward from points sampled on the surface."""
     pts, fidx = trimesh.sample.sample_surface(mesh, n, seed=seed)
     normals = mesh.face_normals[fidx]
     eps = 1e-3
@@ -170,6 +171,7 @@ def to_shape(obj) -> cq.Shape | None:
 
 
 def brep_metrics(shape: cq.Shape) -> dict:
+    """Solid count, validity, closed shells, volume and bounding box of a shape."""
     solids = shape.Solids()
     bb = shape.BoundingBox()
     shells = shape.Shells()
@@ -180,14 +182,11 @@ def brep_metrics(shape: cq.Shape) -> dict:
         "volume": round(float(shape.Volume()), 3),
         "bbox": [round(bb.xlen, 4), round(bb.ylen, 4), round(bb.zlen, 4)],
         "bbox_sorted": sorted([round(bb.xlen, 4), round(bb.ylen, 4), round(bb.zlen, 4)], reverse=True),
-        "bbox_center": [round(c, 4) for c in (bb.center.x, bb.center.y, bb.center.z)],
-        "n_faces": len(shape.Faces()),
-        "n_edges": len(shape.Edges()),
-        "n_vertices": len(shape.Vertices()),
     }
 
 
 def measure(shape: cq.Shape, out_dir: Path, *, thickness: bool = True) -> dict:
+    """All measurements of a shape; also exports model.step and model.stl into out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     m = brep_metrics(shape)
     m.update(find_holes(shape))
