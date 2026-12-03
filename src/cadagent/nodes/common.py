@@ -15,7 +15,8 @@ from ..schemas import Check, PartSpec
 @dataclass
 class Ctx:
     settings: Settings
-    llm: LLMClient
+    llm: LLMClient           # writes code (generate, repair)
+    spec_llm: LLMClient      # reads the spec (parse, clarifying questions)
 
 
 def load_prompt(name: str) -> str:
@@ -36,6 +37,9 @@ def extract_code(text: str) -> str:
 def code_hash(code: str) -> str:
     norm = "\n".join(l.rstrip() for l in code.strip().splitlines() if l.strip() and not l.strip().startswith("#"))
     return hashlib.sha1(norm.encode()).hexdigest()[:12]
+
+
+DROPPED = ("left out", "ignored")      # prefixes of the notes normalize_spec writes for values it drops
 
 
 def spec_block(spec: PartSpec, checks: list[Check] | None = None) -> str:
@@ -66,9 +70,10 @@ def spec_block(spec: PartSpec, checks: list[Check] | None = None) -> str:
         lines.append(f"Load: carries {ld.mass_kg:g} kg at {ld.g_load:g} g"
                      + (f", lever arm {ld.arm_mm:g} mm" if ld.arm_mm else "")
                      + (f", load-carrying width {ld.section_width_mm:g} mm" if ld.section_width_mm else ""))
-    if spec.assumptions:
+    design = [a for a in spec.assumptions if not a.startswith(DROPPED)]     # notes on dropped values: report only
+    if design:
         lines.append("Design assumptions:")
-        lines += [f"  - {a}" for a in spec.assumptions]
+        lines += [f"  - {a}" for a in design]
     if checks:
         lines.append("The result will be measured automatically against:")
         lines += [f"  - {c.description}" for c in checks]
@@ -76,6 +81,7 @@ def spec_block(spec: PartSpec, checks: list[Check] | None = None) -> str:
 
 
 def attempt_dir(run_dir: str, attempt: int) -> Path:
+    """One folder per attempt (code.py, render.png, checks.md) so the progress is easy to follow."""
     d = Path(run_dir) / f"attempt_{attempt:02d}"
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -92,5 +98,5 @@ def log_event(run_dir: str, node: str, **data) -> None:
     rec = {"ts": round(time.time(), 3), "node": node}
     for k, v in data.items():
         rec[k] = v.model_dump() if hasattr(v, "model_dump") else v
-    with open(Path(run_dir) / "events.jsonl", "a", encoding="utf-8") as f:
+    with open(Path(run_dir) / "log.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, default=str) + "\n")

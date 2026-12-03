@@ -77,9 +77,8 @@ class Question(BaseModel):
 
 
 class AssumptionPlan(BaseModel):
-    """Output of plan_assumptions: clarifying questions with proposed defaults."""
-    questions: list[Question] = Field(default_factory=list, max_length=5)
-    design_notes: str = ""
+    """Output of plan_assumptions: one proposed default per open item."""
+    questions: list[Question] = Field(default_factory=list, max_length=10)
 
 
 # ---------------------------------------------------------------- checks
@@ -165,16 +164,19 @@ class AgentState(TypedDict, total=False):
     # derived
     spec: Optional[PartSpec]
     plan: Optional[AssumptionPlan]
-    clarifications: str             # Q&A text appended to the spec after ask_human
+    clarifications: str             # all Q&A rounds so far, appended to the spec text when re-parsing
     clarified: bool
+    rounds: int                     # clarification rounds done
+    max_rounds: int
     checks: list[Check]
     # loop
     code: str
-    temperature: float
     exec_result: Optional[ExecResult]
     report: Optional[CheckReport]
     attempt: int
     history: Annotated[list[AttemptRecord], operator.add]
     usage: Annotated[list[LLMUsage], operator.add]
     best: Optional[AttemptRecord]
+    best_report: Optional[CheckReport]
+    stalled: bool                   # repair produced only code that was already tried -> stop early
     status: str

@@ -11,8 +11,8 @@ Rules:
 - `envelopes`: the overall bounding-box size [a, b, c] of the finished part that the dimensions imply.
   If a dimension is ambiguous (for example, it could be measured to either side of a wall), list one envelope per
   plausible reading. Leave empty if the size cannot be determined.
-- `holes`: every set of holes (count, diameter, where, pattern). For holes arranged on a circle, set
-  pattern "circular" and `pcd` (diameter of the circle through the hole centres) if it is known.
+- `holes`: every round opening, including a single bore (count, diameter, where, pattern). For holes arranged
+  on a circle, set pattern "circular" and `pcd` (diameter of the circle through the hole centres) if it is known.
   "N holes in each of M places" is M separate entries of N holes.
 - `material`, `mass_budget_g`: only if stated or answered.
 - `load`: only if the part must carry an item: its mass, the lever arm from the mounting to the item, and the width
