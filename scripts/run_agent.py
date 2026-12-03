@@ -18,13 +18,12 @@ from cadagent.config import Settings  # noqa: E402
 from cadagent.graph import run_spec  # noqa: E402
 
 
-def ask_cli(payload: dict) -> list[str]:
-    print("\nThe spec is incomplete. Answer in your own words, or press Enter to accept the default.\n")
-    answers = []
-    for i, q in enumerate(payload["questions"], 1):
-        print(f"Q{i}. {q['question']}\n    default: {q['default_answer']}  ({q.get('rationale', '')})")
-        answers.append(input("    your answer: ").strip())
-    return answers
+def ask_cli(payload: dict) -> str:
+    print(f"\nThe spec is incomplete (round {payload['round']}). Missing values and proposed defaults:\n")
+    for i, q in enumerate(payload["items"], 1):
+        print(f"  {i}. {q['question']}: {q['default_answer']}" + (f"   ({q['rationale']})" if q.get("rationale") else ""))
+    print("\nAnswer any of them in one line, e.g. \"1: 120 mm, 3: steel\" or in your own words.")
+    return input("Press Enter to accept all defaults > ").strip()
 
 
 def main():
@@ -32,7 +31,7 @@ def main():
     ap.add_argument("spec", nargs="?", help="path to a .txt spec")
     ap.add_argument("--text", help="spec text instead of a file")
     ap.add_argument("--model", default=None)
-    ap.add_argument("--provider", default=None)
+    ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = --model)')
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--auto", action="store_true", help="do not ask, accept default assumptions")
@@ -45,10 +44,11 @@ def main():
     s = Settings(max_attempts=args.max_attempts, seed=args.seed, auto=args.auto)
     if args.model:
         s.model = args.model
-    if args.provider:
-        s.provider = args.provider
+    if args.spec_model is not None:
+        s.spec_model = args.spec_model
     from cadagent.llm import LLMClient
     LLMClient(s).preflight()
+    LLMClient(s, role="spec").preflight()
     summary = run_spec(text, name, s, answer_fn=None if args.auto else ask_cli)
     print(json.dumps({k: summary[k] for k in ("status", "attempts", "input_tokens", "output_tokens",
                                                "wall_time_s", "run_dir")}, indent=2))

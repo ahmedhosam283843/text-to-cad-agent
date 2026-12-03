@@ -8,19 +8,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
-
 @dataclass
 class Settings:
-    provider: str = os.getenv("CADAGENT_PROVIDER", "ollama")
-    model: str = os.getenv("CADAGENT_MODEL", "qwen2.5-coder:7b")
+    model: str = os.getenv("CADAGENT_MODEL", "qwen2.5-coder:7b")          # writes the code
+    # reads the spec (parse, clarifying questions): a general reasoning model reads shapes better than a coder.
+    # "" = use `model` for everything.
+    spec_model: str = os.getenv("CADAGENT_SPEC_MODEL", "qwen3:8b")
+    spec_think: bool = False        # qwen3 thinking mode: better reading, but much slower on a small GPU
     base_url: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
     num_ctx: int = int(os.getenv("CADAGENT_NUM_CTX", "8192"))
     keep_alive: str = "30m"
     seed: int = 0
     temp_parse: float = 0.0
     temp_codegen: float = 0.3
-    temp_bump: float = 0.3          # added when the model repeats identical code
     max_attempts: int = 5
+    max_clarify_rounds: int = 2     # ask -> re-parse -> still missing? ask again (once)
     exec_timeout_s: int = 60
     auto: bool = False              # skip the human-in-the-loop interrupt, take defaults
     runs_dir: Path = field(default_factory=lambda: ROOT / "runs")

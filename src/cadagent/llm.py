@@ -1,4 +1,4 @@
-"""Swappable LLM provider. Default: local Ollama. Every call returns usage so cost can be reported."""
+"""Local Ollama models behind one small wrapper. Every call returns usage so cost can be reported."""
 from __future__ import annotations
 
 import time
@@ -13,14 +13,14 @@ from .schemas import LLMUsage
 class LLMClient:
     """Thin wrapper: chat(...) -> (text, usage), structured(...) -> (model_obj, usage)."""
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, role: str = "code"):
+        """role "code" uses settings.model; role "spec" uses settings.spec_model (if set)."""
         self.s = settings
-        self.model = settings.model
+        self.spec = role == "spec" and bool(settings.spec_model)
+        self.model = settings.spec_model if self.spec else settings.model
 
     def preflight(self) -> None:
         """Fail early with an actionable message if the local model server/model is missing."""
-        if self.s.provider != "ollama":
-            return
         import json
         import urllib.request
         try:
@@ -29,20 +29,15 @@ class LLMClient:
         except OSError as e:
             raise SystemExit(f"Ollama is not reachable at {self.s.base_url} ({e}).\n"
                              "Install it from https://ollama.com/download and start it (`ollama serve`).")
-        if not any(n == self.s.model or n.split(":")[0] == self.s.model for n in names):
-            raise SystemExit(f"Model '{self.s.model}' is not pulled. Run: ollama pull {self.s.model}\n"
+        if not any(n == self.model or n.split(":")[0] == self.model for n in names):
+            raise SystemExit(f"Model '{self.model}' is not pulled. Run: ollama pull {self.model}\n"
                              f"Available: {', '.join(names) or 'none'}")
 
     def _chat_model(self, temperature: float, seed: Optional[int]):
-        if self.s.provider == "ollama":
-            from langchain_ollama import ChatOllama
-            return ChatOllama(model=self.s.model, base_url=self.s.base_url, temperature=temperature,
-                              seed=seed if seed is not None else self.s.seed, num_ctx=self.s.num_ctx,
-                              keep_alive=self.s.keep_alive)
-        if self.s.provider == "anthropic":   # optional hosted upper-bound baseline
-            from langchain_anthropic import ChatAnthropic
-            return ChatAnthropic(model=self.s.model, temperature=temperature, max_tokens=4096)
-        raise ValueError(f"unknown provider {self.s.provider}")
+        from langchain_ollama import ChatOllama
+        return ChatOllama(model=self.model, base_url=self.s.base_url, temperature=temperature,
+                          seed=seed if seed is not None else self.s.seed, num_ctx=self.s.num_ctx,
+                          keep_alive=self.s.keep_alive, **({"reasoning": self.s.spec_think} if self.spec else {}))
 
     @staticmethod
     def _usage(node: str, model: str, msg: Any, dt: float) -> LLMUsage:
@@ -58,8 +53,7 @@ class LLMClient:
 
     def structured(self, node: str, system: str, user: str, schema: Type[BaseModel], temperature: float = 0.0):
         llm = self._chat_model(temperature, None)
-        kwargs = {"method": "json_schema"} if self.s.provider == "ollama" else {}
-        runnable = llm.with_structured_output(schema, include_raw=True, **kwargs)
+        runnable = llm.with_structured_output(schema, include_raw=True, method="json_schema")
         t0 = time.time()
         out = runnable.invoke([("system", system), ("human", user)])
         usage = self._usage(node, self.model, out["raw"], time.time() - t0)

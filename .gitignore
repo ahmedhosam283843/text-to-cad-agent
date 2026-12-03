@@ -2,6 +2,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-# runs/ and results/ ARE committed (deliverables); scratch runs go to runs/_scratch
-runs/_scratch/
 *.egg-info/
+.env
+# runs/ and results/ are committed: they hold the evaluation

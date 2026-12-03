@@ -8,7 +8,6 @@ dependencies = [
     "trimesh",
     "rtree",
     "numpy",
-    "scipy",
     "matplotlib",
     "pydantic>=2",
     "langgraph>=0.3",
@@ -17,7 +16,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
-hosted = ["langchain-anthropic"]
 
 [build-system]
 requires = ["setuptools>=61"]
