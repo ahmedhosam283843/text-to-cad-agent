@@ -142,7 +142,7 @@ def _check_holes(m: dict, c: Check) -> CheckResult:
         for u in unmatched:
             for d in want:
                 if abs(u - d / 2) <= HOLE_D_TOL:
-                    parts.append(f"found a hole of diameter {u} = half of {d}: you passed a RADIUS where hole() expects a DIAMETER")
+                    parts.append(f"found a hole of diameter {u} = half of {d}: you passed a RADIUS where drill() expects a DIAMETER")
                 elif abs(u - 2 * d) <= HOLE_D_TOL:
                     parts.append(f"found a hole of diameter {u} = twice {d}: circle() takes a RADIUS, not a diameter")
         if extra:
@@ -205,9 +205,13 @@ def _check_pattern(m: dict, c: Check) -> CheckResult:
     hint = ""
     if not ok:
         want = f"circle diameter {e['pcd']:g}, " if e.get("pcd") else ""
+        half = e.get("pcd") and abs(pat["pcd_mean"] - e["pcd"] / 2) <= PCD_TOL
         hint = (f"Pattern of diameter-{e['diameter']:g} holes: circle diameter {pat['pcd_mean']:.2f} "
                 f"(spread {pat['pcd_spread']:.2f}), angles {pat['angles_deg']}; need {want}{e['n']} holes "
-                f"{360/e['n']:.0f} deg apart. polarArray(radius, 0, 360, n) takes the RADIUS (circle diameter / 2).")
+                f"{360/e['n']:.0f} deg apart. "
+                + (f"{pat['pcd_mean']:.2f} is HALF of {e['pcd']:g}: pass the full circle DIAMETER to "
+                   "circle_points(pcd, n), do not divide it by 2." if half else
+                   "Use circle_points(pcd, n) with the circle DIAMETER."))
     return CheckResult(id=c.id, passed=ok, hard=c.hard,
                        measured=f"circle {pat['pcd_mean']:.2f}, spread {pat['pcd_spread']:.2f}, "
                                 f"max gap dev {pat['gap_max_dev_deg']:.2f} deg",
