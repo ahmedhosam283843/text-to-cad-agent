@@ -31,26 +31,67 @@ budget, load), and every check is derived from that structure alone.
 | `verify` | – | runs the checks, renders iso/front/side/top views, tracks the best attempt |
 | `export` | – | saves the passing or best attempt with `report.md` and `summary.json` |
 
-## Quick start (Windows, Python 3.11)
+## Running it
+
+### 1. Install (Windows, Python 3.11; once)
 
 ```powershell
+git clone https://github.com/ahmedhosam283843/text-to-cad-agent.git
+cd text-to-cad-agent
 python -m venv .venv
 .venv\Scripts\python -m pip install -e .
-# install Ollama (https://ollama.com/download), then:
-ollama pull qwen2.5-coder:7b   # writes the code
-ollama pull qwen3:8b           # reads the spec and plans the questions
+```
 
-.venv\Scripts\python scripts\run_agent.py specs\wheel_spacer.txt          # asks for missing values
-.venv\Scripts\python scripts\run_agent.py specs\sensor_bracket.txt --auto # takes the defaults
+Install [Ollama](https://ollama.com/download), make sure it is running (tray icon, or `ollama serve`), then pull
+the two models:
+
+```powershell
+ollama pull qwen2.5-coder:7b   # writes the CadQuery code
+ollama pull qwen3:8b           # reads the spec and plans the questions
+```
+
+On a 6 GB GPU, set `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` before starting Ollama to save memory.
+
+### 2. Run one spec
+
+```powershell
+.venv\Scripts\python scripts\run_agent.py specs\wheel_spacer.txt
+```
+
+1. The spec is parsed. If values are missing (e.g. the bolt circle), the agent prints the open items, each with a
+   suggested default.
+2. Answer all of them in **one line** of free text, e.g. `bolt circle 114.3 mm, material aluminium`, or press
+   **Enter** to accept the defaults. The answers are added to the spec and it is parsed again (at most 2 rounds).
+3. The agent then generates, runs, checks and repairs the model on its own (up to `--max-attempts`) and prints the
+   check results of each attempt and the folder it saved everything to.
+
+Other ways to run:
+
+```powershell
+.venv\Scripts\python scripts\run_agent.py specs\bracket.txt --auto      # no questions: take the defaults
 .venv\Scripts\python scripts\run_agent.py --text "Flange 100 mm OD, 10 mm thick, 4 x 8 mm holes on 80 mm PCD"
 ```
 
-Options: `--model`, `--spec-model` (`""` = one model for everything), `--max-attempts 5`, `--seed`, `--auto`.
-On a 6 GB GPU, `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` save memory.
+| Option | Default | Meaning |
+|---|---|---|
+| `--auto` | off | accept the suggested defaults instead of asking |
+| `--model` | `qwen2.5-coder:7b` | model that writes and repairs the code |
+| `--spec-model` | `qwen3:8b` | model that reads the spec; `""` uses `--model` for everything |
+| `--max-attempts` | 5 | generate + repair attempts before stopping |
+| `--seed` | 0 | sampling seed, for repeatable runs |
 
-**Evaluation:** `scripts\evaluate.py --seeds 5` runs every spec once per seed in `--auto` mode and writes
-`results/results.csv` and `results/summary.md` (success rate, first-try success, attempts, tokens, time,
-hosted-equivalent cost and a failure taxonomy). `--report-only` rebuilds the summary from the CSV.
+Open `runs\<timestamp>_<spec>\render.png` for the views and `report.md` for the checks; `model.step` opens in any
+CAD program.
+
+### 3. Run the evaluation
+
+```powershell
+.venv\Scripts\python scripts\evaluate.py --seeds 5   # every spec x 5 seeds, --auto; about 2 h on a 6 GB GPU
+.venv\Scripts\python scripts\evaluate.py --report-only   # rebuild the summary from the CSV
+```
+
+It writes `results/results.csv` and `results/summary.md`: success rate, first-try success, attempts, tokens, time,
+hosted-equivalent cost and a failure taxonomy.
 
 ## What a run produces
 
@@ -102,9 +143,15 @@ Three specs × 5 seeds, attempt limit 5, `--auto`, all local on a 6 GB GPU:
 |---|---|---|---|---|
 | Baseline: qwen2.5-coder:7b for everything | 0/5 | 0/5 | 0/5 | **0%** |
 | qwen3:8b reads the spec + hole helpers, qwen2.5-coder:7b writes code | 0/5 | 5/5 | 0/5 | **33%** |
+| same, but `drill()` skips and reports a hole that misses instead of stopping the script | 0/5 | 4/5 | 0/5 | **27%** |
+| same, plus a repair hint that spots a hole circle given as a radius | 0/5 | 5/5 | 0/5 | **33%** |
 
 In the baseline, 58% of failed attempts were hole mistakes (count, diameter, blind, pattern); the `drill()` /
-`circle_points()` helpers cut that to 28%. What still fails is spatial: the 7B code model often lays a bent part
+`circle_points()` helpers cut that to 28%. Letting `drill()` report a missed hole instead of raising cut Python
+errors from 22 to 7 attempts and raised the attempts that produce a model and a render from 31/65 to 47/63, but the
+missed holes now show up as geometry failures instead, so the pass rate stayed about the same (one spacer seed fewer). That seed passed `pcd / 2` to `circle_points()`;
+once the hint said "this circle is HALF of 129", repair fixed it, and the spacer now passes 5/5 in 2.2 attempts
+on average (2 of 5 on the first try). What still fails is spatial: the 7B code model often lays a bent part
 out flat (the L bracket as a 120 × 40 × 5 mm plate). With a frontier model answering the same prompts, all three
 specs passed every check on the first attempt, so the pipeline and checks are not the bottleneck.
 Details: [results/](results/).
