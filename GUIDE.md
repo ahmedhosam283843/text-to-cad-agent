@@ -72,7 +72,7 @@ Each box is a **node**. Nodes share one **state**: the spec, the code, the lates
 | # | Node | Uses LLM | Does |
 |---|---|---|---|
 | 1 | `parse_spec` | yes | text → generic structured spec (`PartSpec`) |
-| 2 | `plan_assumptions` | yes | asks up to 5 questions, each with a default answer |
+| 2 | `plan_assumptions` | yes | lists all missing values at once, each with a default answer |
 | 3 | `ask_human` | no | collects answers, then sends the spec back to step 1 |
 | 4 | `derive_checks` | no | builds the acceptance tests |
 | 5 | `generate` | yes | writes CadQuery code |
@@ -101,19 +101,29 @@ Every part, whatever it is, is described with the same fields:
 - The model must answer in this fixed JSON structure. If that fails, it is tried a second time.
 - Python cleans the result: parameter names become snake_case, duplicates are dropped, an invalid `thickness_param` is cleared, and envelopes are sorted.
 - The spec is **incomplete** if `missing_info` is not empty, completeness is below 0.5, or there are no parameters.
-- On the second pass (after the questions), a part that carries a load goes through the **engineering tool**. If the wall is too thin for the load, it is raised to the thinnest standard thickness that passes, and this is recorded as an assumption.
+- **Traceability rule** (Python, not the prompt): every number the agent builds or checks against must follow from a number in the text, or in the answers once there are any. Allowed: a length of the text, half of one (a radius) or the sum of two different ones (an overall size). A unit is converted only when it is written ("12 cm" is 120 mm); masses (g, kg) are kept apart, so "1 kg" never makes 10 mm or 1000 mm, and a parameter in kg or g is looked up among the masses. Number words ("two holes") count only as themselves.
+  - While a question round is left, a value that breaks the rule becomes an open item ("the parser read 4 mm, which is not in the text" or "not stated; the parser guessed 100 mm").
+  - In the last parse (no round left), it is **left out**: no check is built on it and the code model never sees it. The note goes to `report.md` only.
+  - A material, mass budget or carried mass the text never mentions is dropped.
+- The wall thickness of a part that carries a load is an open item in the first parse if it is not given; after the questions the engineering tool sizes it.
+- A hole circle that cannot fit inside the part with 3 mm of material around the holes (circle + hole diameter + 6 mm larger than the part) is a misread value: it is dropped and asked about instead. A circular hole pattern without a circle diameter is asked about too.
+- On later passes (after the questions), a part that carries a load goes through the **engineering tool**. If the wall is too thin for the load, it is raised to the thinnest standard thickness that passes, and this is recorded as an assumption.
 
 ### 2. plan_assumptions
 
 - The model sees the spec, what's missing, and, if a load is known, a table from the engineering tool showing the thickness needed for several lever arms and widths.
-- It returns up to 5 questions, each with a concrete default answer and a reason. Together, the defaults must define the whole part.
-- The questions are written to `assumptions.md`.
+- The items are fixed by Python: exactly the parser's open items (up to 10), in order. The model only proposes one default per item; it cannot add, drop or reword items. An item it skips is still asked, with the parser's own guess or "a standard engineering value" as the default.
+- For an item about a **misread** value (a parameter the parser calls stated, but the text does not contain), the default is kept only if its number is in the spec text; an invented one is replaced by "leave this value out". So a wrong reading cannot be turned into a confident default.
+- The questions are logged and end up, with the answers, in `report.md`.
 
 ### 3. ask_human
 
-- Interactive: the workflow pauses, and you answer each question in your own words or press Enter to accept the default.
-- `--auto`: the default answers are used.
-- The answers are added to the spec text as a "Clarifications" section, and the spec goes back to `parse_spec`. That second parse always continues to `derive_checks`, so there's at most one round of questions.
+- Interactive: the workflow pauses and shows **all** open items with their defaults at once. You give **one** answer
+  in your own words (for example "1: 120 mm, 3: steel"), or press Enter to accept every default.
+- `--auto`: all defaults are used.
+- The round (items, defaults, your answer) is added to the spec text as a "Clarifications" section, and the spec goes
+  back to `parse_spec`. If the new parse is still incomplete, a second round asks only for what is still missing.
+  After `max_clarify_rounds` (2) rounds the agent continues with what it has.
 - This node contains no LLM call, because LangGraph re-runs a paused node from its start when it resumes.
 
 ### 4. derive_checks
@@ -122,7 +132,7 @@ Turns the spec into tests (see [section 5](#5-the-checks)). Each test is added o
 
 ### 5. generate
 
-The model receives the code rules, a CadQuery cheat sheet, one worked example (a T-shaped stand, not a test part), the spec and the tests. Its code must follow this contract:
+The model receives the code rules, a CadQuery cheat sheet, one worked example (a T-shaped stand, not a test part), the spec and the tests. Holes are made with two provided helpers (no import needed): `drill(body, d, points, axis)` cuts through holes of diameter d through the whole part along an axis; a hole that misses the material is skipped and reported to the repair with the part's real extent, so the part is still built, checked and rendered; `circle_points(pcd, n)` gives n points on a circle. Hole mistakes were 58% of the failed attempts in the first evaluation. Its code must follow this contract:
 
 ```python
 import cadquery as cq
@@ -138,25 +148,35 @@ result = build()
 2. **Running in a separate process** with a 60 s limit, so a crash in the geometry engine cannot stop the agent.
 3. The part is measured and exported, then rebuilt once with the thickness parameter increased by 1 mm.
 
+Two small fixes are applied to every script as soon as it comes back from the model (so the repeat check sees the fixed code), both checked with the Python parser, not done by the prompt:
+- Whole-number values in `PARAMS` are written as integers (`5.0` → `5`), so counts work in `range()`.
+- If the code does not parse because a name was split by a space (`V LW = ...`), the name is joined everywhere (`VLW`). The fix is kept only if the code then parses.
+
+In the runner, `range()` also accepts a whole-number float (`range(0, 360, 360 / 5)`); a fractional one still raises the usual error.
+
 Failures are labelled by type: `syntax`, `forbidden`, `contract`, `api`, `kernel`, `no_result`, `runtime`, `timeout` or `crash`.
 
 ### 7. verify
 
-Runs every test and records pass or fail with measured and expected values. The **score** is the share of hard tests passed; code that did not run scores 0. The best-scoring attempt is remembered. A PNG preview is saved.
+Runs every test and records pass or fail with measured and expected values. The **score** is the share of hard tests passed; code that did not run scores 0. The best-scoring attempt is remembered. A PNG is saved with four views (iso, front, side, top) at one scale; its title gives the attempt, the score, the failing checks and the measured size.
 
 ### 8. repair
 
-The model receives the spec, its previous code, what went wrong (results table or error and traceback), targeted hints, and one line about each earlier attempt. If it returns code identical to an earlier attempt (comments ignored), the temperature (randomness) is raised and it is asked once more.
+In the first evaluation, 35 of 65 attempts re-ran code identical to an earlier attempt, and no repair beat the first attempt: the 7B model mostly copies the code it is shown. A fresh script written with the list of failures works better. So repair works like this:
+
+1. **Edit (first repair only).** The model gets the spec, its code, only the checks that fail (measured vs expected) plus the names of those that pass, targeted hints, and one line per earlier attempt.
+2. **Rewrite (every later repair, or when the edit is a copy).** The model is asked for a new script **without** being shown any old code. It gets the generation prompt, the failures of the **best attempt so far** (not of a worse later one), a different seed (same temperature: hotter sampling gave more simple Python errors).
+3. **Stop.** If the new script is identical to one already run (comments and blank lines ignored), the run ends (`stop_reason: "no new code"`). Running the same code again would only give the same result.
 
 ### 9. export
 
 | Status | Meaning |
 |---|---|
 | `success` | all hard tests passed |
-| `partial` | attempts used up; the best attempt is exported |
+| `partial` | attempts used up, or no new code came back; the best attempt is exported |
 | `failed` | no attempt produced anything that scored above 0 |
 
-The STEP and STL files are moved into `final/`, and the models of other attempts are deleted to save space.
+The best attempt is saved at the top of the run folder: `model.py`, `model.step`, `model.stl` and `render.png`. Each `attempt_NN/` folder keeps its `code.py`, `render.png` and `checks.md` to show the progress; the full record of every step is in `log.jsonl`.
 
 ## 4. How the three test specs flow through it
 
@@ -177,7 +197,7 @@ A **hard** check can fail an attempt. All current checks are hard.
 | `valid_solid` | always | solid count, validity, closed surfaces, watertight mesh | exactly one valid closed solid |
 | `parametric` | always | rebuild with the thickness param + 1 mm (or the first param, if there's no thickness) | valid, one solid, volume grows (or changes) |
 | `bbox` | an envelope | box sizes sorted, so orientation doesn't matter | matches one envelope within 0.5 mm |
-| `holes` | holes | cylindrical faces whose normals point inward | right count per diameter (±0.1 mm), no extra holes |
+| `holes` | holes | cylindrical faces whose normals point inward | right count per diameter (±0.1 mm), no extra holes (an opening of a stated size, such as a bore the parser gave only as a dimension, is allowed) |
 | `through` | through holes | hole length and angle covered | a full circle, and at least the wall thickness long |
 | `pattern_N` | a circular group of ≥ 3 holes with a unique diameter | spread of radii, angular gaps, circle diameter | one circle (±0.5 mm), equal spacing (±0.5°), PCD (±0.5 mm) if given |
 | `wall` | a thickness | rays cast inward from 3000 surface points; 1st percentile | at least min(thickness, 3 mm) × 0.95 |
@@ -223,7 +243,8 @@ CADAgent/
 
 | Setting | Default |
 |---|---|
-| model | `qwen2.5-coder:7b` |
+| model that writes the code | `qwen2.5-coder:7b` |
+| model that reads the spec (parse, questions) | `qwen3:8b`, thinking off (`spec_think`) |
 | num_ctx (model context length) | 8192 |
 | temperature: parsing / code | 0.0 / 0.3 |
 | max_attempts | 5 |
@@ -245,7 +266,6 @@ CADAgent/
 **[llm.py](src/cadagent/llm.py)** is the only place that talks to a model.
 - `preflight()` stops early with instructions if Ollama or the model is missing.
 - `chat()` returns text; `structured()` returns data in a fixed format.
-- It also supports a hosted Anthropic model as a comparison baseline (needs the `hosted` extra).
 - `ScriptedLLM` is a fake model used by the tests.
 
 **[engineering.py](src/cadagent/engineering.py)** does the hand calculations.
@@ -265,9 +285,8 @@ CADAgent/
 
 **[common.py](src/cadagent/nodes/common.py)** has shared helpers: load prompts, extract the code block from a reply, fingerprint code to spot repeats, describe the spec for prompts (`spec_block`), create attempt folders, write JSON and log events.
 
-**[parse.py](src/cadagent/nodes/parse.py)** contains `parse_spec`, the clean-up function `normalize_spec`, the load sizing `apply_load_sizing`, and the rule that decides whether to ask questions.
+**[parse.py](src/cadagent/nodes/parse.py)** contains `parse_spec`, the clean-up function `normalize_spec`, the load sizing `apply_load_sizing`, the rule that decides whether to ask questions, and the question round itself (`plan_assumptions`, `ask_human`).
 
-**[assume.py](src/cadagent/nodes/assume.py)** contains `plan_assumptions` and `ask_human`.
 
 **[loop.py](src/cadagent/nodes/loop.py)** contains the rest: `derive_checks`, `generate`, `ast_screen`, `execute`, `verify`, `repair` and `export`.
 
@@ -286,7 +305,7 @@ CADAgent/
 - `brep_metrics()` reports validity, size and volume.
 - `measure()` combines these and exports STEP and STL.
 
-**[render.py](src/cadagent/geometry/render.py)** draws an angled view and a top view to a PNG.
+**[render.py](src/cadagent/geometry/render.py)** draws iso, front, side and top views to a PNG. A small z-buffer shows only what the camera sees (no triangle lines, no sorting errors), and edges are drawn where the visible surface changes (sharp edges, outlines, holes).
 
 ### Prompts: `src/cadagent/prompts/`
 
@@ -297,7 +316,6 @@ None of these mention a specific part type.
 | [parse_spec.md](src/cadagent/prompts/parse_spec.md) | parse_spec | how to fill the generic spec without inventing values |
 | [plan_assumptions.md](src/cadagent/prompts/plan_assumptions.md) | plan_assumptions | how to ask questions and choose standard engineering defaults |
 | [codegen_system.md](src/cadagent/prompts/codegen_system.md) | generate, repair | the code contract |
-| [cheatsheet.md](src/cadagent/prompts/cheatsheet.md) | generate, repair | allowed CadQuery calls and common mistakes |
 | [example_plate.py](src/cadagent/prompts/example_plate.py) | generate, repair | a worked example (T-shaped stand) |
 | [repair.md](src/cadagent/prompts/repair.md) | repair | template for the failure feedback |
 
@@ -318,7 +336,7 @@ None of these mention a specific part type.
 | [conftest.py](tests/conftest.py) | hand-written generic specs for the three parts (what a correct parse looks like) |
 | [reference_models/](tests/reference_models/) | correct hand-written models of the three parts |
 | [test_checker.py](tests/test_checker.py) | correct models pass; 12 broken versions fail the right check; an unseen part type (the T-stand) is checked; the beam numbers are verified |
-| [test_graph_offline.py](tests/test_graph_offline.py) | the whole workflow with the fake model: repair, questions and re-parse, auto defaults, load sizing, attempt limit |
+| [test_graph_offline.py](tests/test_graph_offline.py) | the whole workflow with the fake model: repair, rewrite and early stop, questions and re-parse, auto defaults, load sizing; the traceability rule, misread defaults, hole-circle checks and the two code fixes |
 
 The three reference models exist only in the tests; the agent never sees them.
 
@@ -326,28 +344,22 @@ The three reference models exist only in the tests; the agent never sees them.
 
 ```
 runs/<date>_<time>_<spec>/
-├── spec.txt                     the input
-├── config.json                  settings used
-├── parsed_spec.json             first parse: input, raw model output, cleaned spec
-├── parsed_spec_clarified.json   second parse, only if questions were asked
-├── final_spec.json              the spec used for the checks
-├── assumptions.md               questions, answers, engineering table, final parameters
-├── checks.json                  the acceptance tests
-├── attempt_01/
-│   ├── prompt.txt               what the model was asked
-│   ├── llm_response.txt         what it answered
-│   ├── code.py                  extracted code
-│   ├── result.json              execution outcome and measurements
-│   ├── report.json              pass/fail per test
-│   └── render.png               picture (only if the code ran)
-├── final/                       model.step, model.stl, render.png, code.py, report.md
-├── events.jsonl                 one line per step
-└── summary.json                 status, attempts, tokens, time
+├── model.py        code of the passing (or best) attempt
+├── model.step      CAD model
+├── model.stl       mesh
+├── render.png      picture
+├── report.md       spec, questions and answers, final parameters, check table, attempt history
+├── attempt_01/     code.py, render.png, checks.md   (one folder per attempt, to follow the progress)
+├── attempt_02/     ...
+├── log.jsonl       full record, one line per step
+└── summary.json    status, attempts, tokens, time, settings
 ```
 
-`stdout.txt` and `stderr.txt` appear only if the code printed something.
+`log.jsonl` holds everything else: every parse (input, raw model output, cleaned spec), the questions and the
+engineering table, the checks, and for every attempt the prompt and the model's answer, the execution result and
+the check results.
 
-**To investigate a failure:** open `summary.json`, then the failing attempt's `report.json` and `render.png`, then `code.py`. If the report looks wrong, compare `parsed_spec.json` with the spec text: the checks are only as good as the parse.
+**To investigate a failure:** open `report.md`, then the attempt folders (`render.png` and `checks.md` side by side show what changed from attempt to attempt), then `log.jsonl` for the prompts and answers. If the report looks wrong, compare the `parse_spec` entry with the spec text: the checks are only as good as the parse.
 
 ## 8. How to run it
 
@@ -358,6 +370,7 @@ Run these from the project folder in PowerShell.
 
 # install Ollama from https://ollama.com/download, then:
 ollama pull qwen2.5-coder:7b
+ollama pull qwen3:8b
 
 .venv\Scripts\python scripts\run_agent.py specs\bracket.txt
 .venv\Scripts\python scripts\run_agent.py specs\sensor_bracket.txt          # asks questions
@@ -375,7 +388,7 @@ ollama pull qwen2.5-coder:7b
 | Change the attempt limit | `--max-attempts` |
 | Loosen or tighten tolerances | constants at the top of `checks.py` |
 | Change the load criteria | `F_MIN_HZ`, `SF_MIN`, `F_MARGIN` in `engineering.py` |
-| Improve the model's code | `cheatsheet.md`, `codegen_system.md`, `example_plate.py` |
+| Improve the model's code | `codegen_system.md` (contract, CadQuery cheat sheet, pitfalls), `example_plate.py` |
 | Change how specs are read | `parse_spec.md` and the `PartSpec` field descriptions in `schemas.py` |
 | Add a material | `MATERIALS` and `_KEYWORDS` in `engineering.py` |
 
@@ -383,14 +396,13 @@ ollama pull qwen2.5-coder:7b
 
 ## 10. Status and limits
 
-**Status:** the code and its 22 offline tests are in place. The agent hasn't been run with a real language model yet, so there are no success rates, evaluation results or slides.
+**Status:** 33 offline tests pass. The first evaluation with `qwen2.5-coder:7b`, before the repair and parse-prompt changes, is in `results/baseline_summary.md`.
 
 **Limits:**
 
-- The checks trust the parsed spec. If the LLM misreads a number or computes the wrong envelope, a wrong part can pass, or a right one fail.
+- The checks trust the parsed spec. If the LLM misreads the shape or computes the wrong envelope, a wrong part can pass (e.g. an L bracket read as a flat plate), or a right one fail.
 - There is no volume check, because that would need a formula per part type. Extra or missing material inside the envelope can go unnoticed if it doesn't change the size, holes or thickness.
 - Hole positions are not checked, only count, size, completeness and circular patterns. For example, all holes of an L bracket on one leg would pass.
 - The `thickness` check assumes most of the surface belongs to walls of the nominal thickness. That's true for plates, sheets and discs, but not for chunky parts with varying wall thickness.
 - The load check is a simple beam estimate, not a simulation.
 - The code screening is not a real security sandbox.
-- In `result.json`, the stored STEP and STL paths point to the attempt folder, although those files are later moved to `final/` or deleted.
