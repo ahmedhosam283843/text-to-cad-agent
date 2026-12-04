@@ -5,3 +5,4 @@ __pycache__/
 *.egg-info/
 .env
 # runs/ and results/ are committed: they hold the evaluation
+tests/
