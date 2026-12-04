@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 
@@ -27,7 +28,12 @@ from .nodes.common import Ctx
 from .nodes.loop import (derive_checks, execute, export, generate, repair, route_after_repair,
                          route_after_verify, verify)
 from .nodes.parse import ask_human, parse_spec, plan_assumptions, route_after_parse
+from . import schemas
 from .schemas import AgentState
+
+# the checkpointer may restore our own pydantic models (PartSpec, LLMUsage, ...) when the graph resumes
+_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[(schemas.__name__, n) for n, c in vars(schemas).items()
+                                                     if isinstance(c, type) and issubclass(c, schemas.BaseModel)])
 
 
 def build_graph(ctx: Ctx):
@@ -46,7 +52,7 @@ def build_graph(ctx: Ctx):
     g.add_conditional_edges("verify", route_after_verify, ["repair", "export"])
     g.add_conditional_edges("repair", route_after_repair, ["execute", "export"])
     g.add_edge("export", END)
-    return g.compile(checkpointer=MemorySaver())
+    return g.compile(checkpointer=MemorySaver(serde=_SERDE))
 
 
 def _slug(s: str) -> str:
