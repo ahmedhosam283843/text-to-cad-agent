@@ -142,19 +142,17 @@ Three specs × 5 seeds, attempt limit 5, `--auto`, all local on a 6 GB GPU:
 | Setup | Bracket | Wheel spacer | Sensor bracket | All |
 |---|---|---|---|---|
 | Baseline: qwen2.5-coder:7b for everything | 0/5 | 0/5 | 0/5 | **0%** |
-| qwen3:8b reads the spec + hole helpers, qwen2.5-coder:7b writes code | 0/5 | 5/5 | 0/5 | **33%** |
-| same, but `drill()` skips and reports a hole that misses instead of stopping the script | 0/5 | 4/5 | 0/5 | **27%** |
-| same, plus a repair hint that spots a hole circle given as a radius | 0/5 | 5/5 | 0/5 | **33%** |
+| Current: qwen3:8b reads the spec, qwen2.5-coder:7b writes the code | 0/5 | 5/5 | 0/5 | **33%** |
 
-In the baseline, 58% of failed attempts were hole mistakes (count, diameter, blind, pattern); the `drill()` /
-`circle_points()` helpers cut that to 28%. Letting `drill()` report a missed hole instead of raising cut Python
-errors from 22 to 7 attempts and raised the attempts that produce a model and a render from 31/65 to 47/63, but the
-missed holes now show up as geometry failures instead, so the pass rate stayed about the same (one spacer seed fewer). That seed passed `pcd / 2` to `circle_points()`;
-once the hint said "this circle is HALF of 129", repair fixed it, and the spacer now passes 5/5 in 2.2 attempts
-on average (2 of 5 on the first try). What still fails is spatial: the 7B code model often lays a bent part
-out flat (the L bracket as a 120 × 40 × 5 mm plate). With a frontier model answering the same prompts, all three
-specs passed every check on the first attempt, so the pipeline and checks are not the bottleneck.
-Details: [results/](results/).
+- **Holes are no longer the main problem.** In the baseline, 58% of failed attempts were hole mistakes; the
+  `drill()` / `circle_points()` helpers and diameter-aware repair hints fixed the wheel spacer (2.2 attempts on
+  average, 2 of 5 on the first try).
+- **What still fails is spatial.** The 7B code model often lays a bent part out flat (the L bracket as a
+  120 × 40 × 5 mm plate) or makes the loaded wall too thin.
+- **The pipeline is not the bottleneck.** With a frontier model answering the same prompts, all three specs passed
+  every check on the first attempt.
+
+Per-spec numbers, failure modes and every run: [results/summary.md](results/summary.md), [runs/](runs/).
 
 ## Repo structure
 
