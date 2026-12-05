@@ -1,0 +1,106 @@
+{
+  "spec": "bracket",
+  "status": "failed",
+  "success": false,
+  "attempts": 5,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "attempt limit",
+  "final_attempt": 1,
+  "final_score": 0.0,
+  "model": "qwen2.5-coder:7b",
+  "spec_model": "qwen3:8b",
+  "clarified": true,
+  "clarify_rounds": 1,
+  "input_tokens": 17540,
+  "output_tokens": 3139,
+  "llm_calls": 9,
+  "llm_time_s": 348.74,
+  "wall_time_s": 389.53,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "452414e47c11",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "api",
+      "failed_checks": [
+        "execution"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "876336d3d2c1",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "geometry",
+      "failed_checks": [
+        "valid_solid",
+        "parametric",
+        "bbox",
+        "holes",
+        "through",
+        "wall",
+        "thickness"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "91b5acbe4a55",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "geometry",
+      "failed_checks": [
+        "valid_solid",
+        "parametric",
+        "bbox",
+        "holes",
+        "through",
+        "wall",
+        "thickness"
+      ]
+    },
+    {
+      "attempt": 4,
+      "code_hash": "670acf846257",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "api",
+      "failed_checks": [
+        "execution"
+      ]
+    },
+    {
+      "attempt": 5,
+      "code_hash": "c5552fe15ad0",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "api",
+      "failed_checks": [
+        "execution"
+      ]
+    }
+  ],
+  "assumptions": [
+    "The horizontal leg length was assumed to be 40 mm based on the proposed default, as it was not explicitly stated in the original text.",
+    "ignored material 'steel': not in the text",
+    "ignored mass budget 120 g: not in the text"
+  ],
+  "config": {
+    "model": "qwen2.5-coder:7b",
+    "spec_model": "qwen3:8b",
+    "spec_think": "False",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "1",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "M:\\CADAgent\\runs"
+  },
+  "run_dir": "M:\\CADAgent\\runs\\20261204_130815_bracket_s1"
+}

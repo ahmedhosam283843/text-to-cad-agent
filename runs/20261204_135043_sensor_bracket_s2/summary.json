@@ -1,0 +1,117 @@
+{
+  "spec": "sensor_bracket",
+  "status": "partial",
+  "success": false,
+  "attempts": 5,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "attempt limit",
+  "final_attempt": 2,
+  "final_score": 0.14285714285714285,
+  "model": "qwen2.5-coder:7b",
+  "spec_model": "qwen3:8b",
+  "clarified": true,
+  "clarify_rounds": 2,
+  "input_tokens": 16228,
+  "output_tokens": 4395,
+  "llm_calls": 10,
+  "llm_time_s": 484.96,
+  "wall_time_s": 526.92,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "1a95bfdf2765",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "geometry",
+      "failed_checks": [
+        "valid_solid",
+        "parametric",
+        "holes",
+        "through",
+        "wall",
+        "thickness",
+        "engineering"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "bd2b91b529f5",
+      "passed": false,
+      "score": 0.14285714285714285,
+      "error_type": "geometry",
+      "failed_checks": [
+        "valid_solid",
+        "parametric",
+        "through",
+        "wall",
+        "thickness",
+        "engineering"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "2d34ace396af",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "runtime",
+      "failed_checks": [
+        "execution"
+      ]
+    },
+    {
+      "attempt": 4,
+      "code_hash": "334a6b11bc70",
+      "passed": false,
+      "score": 0.0,
+      "error_type": "runtime",
+      "failed_checks": [
+        "execution"
+      ]
+    },
+    {
+      "attempt": 5,
+      "code_hash": "d2d5b83d25f1",
+      "passed": false,
+      "score": 0.14285714285714285,
+      "error_type": "geometry",
+      "failed_checks": [
+        "valid_solid",
+        "holes",
+        "through",
+        "wall",
+        "thickness",
+        "engineering"
+      ]
+    }
+  ],
+  "assumptions": [
+    "The bracket is made of lightweight aluminum.",
+    "The base is a rectangular plate with two round holes for mounting.",
+    "The arm is a rectangular plate with one round hole for attaching the sensor.",
+    "The arm is perpendicular to the base and extends outward.",
+    "The load is mounted at the end of the arm, with the lever arm measured from the mounting point to the center of the sensor.",
+    "The load-carrying wall is the arm, with a width of 20 mm.",
+    "left out load_mass = 1: not in the text or the answers",
+    "ignored mass budget 100 g: not in the text",
+    "ignored overall size(s) [[50.0, 40.0, 30.0]]: not implied by the stated dimensions",
+    "base_thickness raised to 6.0 mm by the engineering check (f1 122.9 Hz, SF 6.75)"
+  ],
+  "config": {
+    "model": "qwen2.5-coder:7b",
+    "spec_model": "qwen3:8b",
+    "spec_think": "False",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "2",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "M:\\CADAgent\\runs"
+  },
+  "run_dir": "M:\\CADAgent\\runs\\20261204_135043_sensor_bracket_s2"
+}

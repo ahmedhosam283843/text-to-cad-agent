@@ -1,0 +1,85 @@
+{
+  "spec": "wheel_spacer",
+  "status": "success",
+  "success": true,
+  "attempts": 4,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "passed",
+  "final_attempt": 4,
+  "final_score": 1.0,
+  "model": "qwen2.5-coder:7b",
+  "spec_model": "qwen3:8b",
+  "clarified": true,
+  "clarify_rounds": 2,
+  "input_tokens": 14737,
+  "output_tokens": 2931,
+  "llm_calls": 10,
+  "llm_time_s": 323.54,
+  "wall_time_s": 369.27,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "e37e018a8daa",
+      "passed": false,
+      "score": 0.75,
+      "error_type": "geometry",
+      "failed_checks": [
+        "through",
+        "pattern_1"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "083e2af1c51b",
+      "passed": false,
+      "score": 0.625,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes",
+        "through",
+        "pattern_1"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "cdbf1bf298dc",
+      "passed": false,
+      "score": 0.75,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes",
+        "pattern_1"
+      ]
+    },
+    {
+      "attempt": 4,
+      "code_hash": "6054f69ab3e3",
+      "passed": true,
+      "score": 1.0,
+      "error_type": null,
+      "failed_checks": []
+    }
+  ],
+  "assumptions": [
+    "ignored material 'steel': not in the text",
+    "ignored mass budget 250 g: not in the text"
+  ],
+  "config": {
+    "model": "qwen2.5-coder:7b",
+    "spec_model": "qwen3:8b",
+    "spec_think": "False",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "0",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "M:\\CADAgent\\runs"
+  },
+  "run_dir": "M:\\CADAgent\\runs\\20261204_201437_wheel_spacer_s0"
+}

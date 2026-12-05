@@ -1,0 +1,51 @@
+{
+  "spec": "wheel_spacer",
+  "status": "success",
+  "success": true,
+  "attempts": 1,
+  "max_attempts": 5,
+  "pass_at_1": true,
+  "stop_reason": "passed",
+  "final_attempt": 1,
+  "final_score": 1.0,
+  "model": "qwen2.5-coder:7b",
+  "spec_model": "qwen3:8b",
+  "clarified": true,
+  "clarify_rounds": 2,
+  "input_tokens": 4791,
+  "output_tokens": 1686,
+  "llm_calls": 6,
+  "llm_time_s": 216.31,
+  "wall_time_s": 227.5,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "8fbd57b9185f",
+      "passed": true,
+      "score": 1.0,
+      "error_type": null,
+      "failed_checks": []
+    }
+  ],
+  "assumptions": [
+    "ignored material 'steel': not in the text",
+    "ignored mass budget 250 g: not in the text"
+  ],
+  "config": {
+    "model": "qwen2.5-coder:7b",
+    "spec_model": "qwen3:8b",
+    "spec_think": "False",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "1",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "M:\\CADAgent\\runs"
+  },
+  "run_dir": "M:\\CADAgent\\runs\\20261204_202047_wheel_spacer_s1"
+}
