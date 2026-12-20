@@ -65,6 +65,8 @@ parse_spec --- complete -----------------------------+
                  generate --> execute --> verify -- pass, or no attempts left --> export
                                 ^           | fail
                                 +- repair --+
+                                     ^      | fail, with --vision-model
+                                     +-- critique
 ```
 
 Each box is a **node**. Nodes share one **state**: the spec, the code, the latest report, the attempt number and the history.
@@ -79,6 +81,7 @@ Each box is a **node**. Nodes share one **state**: the spec, the code, the lates
 | 6 | `execute` | no | runs the code safely and measures the part |
 | 7 | `verify` | no | grades the measurements |
 | 8 | `repair` | yes | rewrites the code using the feedback |
+| 8a | `critique` (optional) | yes, a vision model | describes the iso view of a failed attempt; the description is a hint for repair |
 | 9 | `export` | no | saves the final model and summary |
 
 ### The generic spec (`PartSpec`)
@@ -168,6 +171,12 @@ In the first evaluation, 35 of 65 attempts re-ran code identical to an earlier a
 2. **Rewrite (every later repair, or when the edit is a copy).** The model is asked for a new script **without** being shown any old code. It gets the generation prompt, the failures of the **best attempt so far** (not of a worse later one), a different seed (same temperature: hotter sampling gave more simple Python errors).
 3. **Stop.** If the new script is identical to one already run (comments and blank lines ignored), the run ends (`stop_reason: "no new code"`). Running the same code again would only give the same result.
 
+### 8a. critique (optional)
+
+Only runs with `--vision-model` (for example `gemma4:e2b`), and only for attempts that ran but failed. It renders the iso view alone (`attempt_NN/iso.png`, no title or labels) and asks the vision model to describe it, without showing it the spec (prompt: [vision_critic.md](src/cadagent/prompts/vision_critic.md)). The answer is JSON (`Critique`: `pieces` = each plate/disc/block, flat or upright, and where it touches the others; `holes` = which piece each hole is on, and whether one runs into another hole or an edge). The checks say *what* is wrong in numbers; the description gives the shape in words. Repair gets it as a hint marked "can be wrong, compare it with the spec", for the attempt it describes (also when repair starts from an earlier best attempt). It is written to `attempt_NN/checks.md` and `report.md`. The critic never changes pass or fail, and if the call fails the run continues without it.
+
+The first version showed the model the four-view render, the spec and the failed measurements and asked for differences. Gemma 4 E2B then mostly repeated the measurements back and invented problems ("8 holes instead of 4"); without the spec but with all four views, it described each view as a separate object. One view and no spec is the version that actually looks: on saved renders it caught bolt holes running into the bore, a missing bolt circle and missing holes, but still misreads how two plates are joined.
+
 ### 9. export
 
 | Status | Meaning |
@@ -245,6 +254,8 @@ CADAgent/
 |---|---|
 | model that writes the code | `qwen2.5-coder:7b` |
 | model that reads the spec (parse, questions) | `qwen3:8b`, thinking off (`spec_think`) |
+| reasoning of the code and spec models (`--think`, `CADAGENT_THINK`) | model default, spec model off; `low`/`medium`/`high` for gpt-oss |
+| vision model for `critique` | off (`""`); e.g. `gemma4:e2b` |
 | num_ctx (model context length) | 8192 |
 | temperature: parsing / code | 0.0 / 0.3 |
 | max_attempts | 5 |
@@ -288,7 +299,7 @@ CADAgent/
 **[parse.py](src/cadagent/nodes/parse.py)** contains `parse_spec`, the clean-up function `normalize_spec`, the load sizing `apply_load_sizing`, the rule that decides whether to ask questions, and the question round itself (`plan_assumptions`, `ask_human`).
 
 
-**[loop.py](src/cadagent/nodes/loop.py)** contains the rest: `derive_checks`, `generate`, `ast_screen`, `execute`, `verify`, `repair` and `export`.
+**[loop.py](src/cadagent/nodes/loop.py)** contains the rest: `derive_checks`, `generate`, `ast_screen`, `execute`, `verify`, `critique`, `repair` and `export`.
 
 ### Geometry: `src/cadagent/geometry/`
 
@@ -318,6 +329,7 @@ None of these mention a specific part type.
 | [codegen_system.md](src/cadagent/prompts/codegen_system.md) | generate, repair | the code contract |
 | [example_plate.py](src/cadagent/prompts/example_plate.py) | generate, repair | a worked example (T-shaped stand) |
 | [repair.md](src/cadagent/prompts/repair.md) | repair | template for the failure feedback |
+| [vision_critic.md](src/cadagent/prompts/vision_critic.md) | critique | what the vision model describes in the iso view |
 
 ### Command-line tools: `scripts/`
 
@@ -396,7 +408,7 @@ ollama pull qwen3:8b
 
 ## 10. Status and limits
 
-**Status:** 33 offline tests pass. The first evaluation with `qwen2.5-coder:7b`, before the repair and parse-prompt changes, is in `results/baseline_summary.md`.
+**Status:** 35 offline tests pass. The first evaluation with `qwen2.5-coder:7b`, before the repair and parse-prompt changes, is in `results/baseline_summary.md`.
 
 **Limits:**
 

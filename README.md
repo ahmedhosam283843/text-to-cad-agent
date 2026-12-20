@@ -29,6 +29,7 @@ budget, load), and every check is derived from that structure alone.
 | `generate` / `repair` | code model | script under a fixed contract (`PARAMS`, `build(p)`, `result`) with `drill()` / `circle_points()` for holes |
 | `execute` | – | AST screen (only cadquery, math, numpy), then a separate process with a 60 s timeout |
 | `verify` | – | runs the checks, renders iso/front/side/top views, tracks the best attempt |
+| `critique` (optional) | vision model | describes the iso view of a failed attempt in plain words, as a hint for `repair` (see below) |
 | `export` | – | saves the passing or best attempt with `report.md` and `summary.json` |
 
 ## Running it
@@ -48,6 +49,7 @@ the two models:
 ```powershell
 ollama pull qwen2.5-coder:7b   # writes the CadQuery code
 ollama pull qwen3:8b           # reads the spec and plans the questions
+ollama pull gemma4:e2b         # optional: the vision critic
 ```
 
 On a 6 GB GPU, set `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` before starting Ollama to save memory.
@@ -79,6 +81,8 @@ Other ways to run:
 | `--spec-model` | `qwen3:8b` | model that reads the spec; `""` uses `--model` for everything |
 | `--max-attempts` | 5 | generate + repair attempts before stopping |
 | `--seed` | 0 | sampling seed, for repeatable runs |
+| `--vision-model` | off | vision model for the `critique` node, e.g. `gemma4:e2b` |
+| `--think` | model default (spec model off) | reasoning of the code and spec models: `true`/`false`, or `low`/`medium`/`high` for gpt-oss |
 
 Open `runs\<timestamp>_<spec>\render.png` for the views and `report.md` for the checks; `model.step` opens in any
 CAD program.
@@ -92,6 +96,28 @@ CAD program.
 
 It writes `results/results.csv` and `results/summary.md`: success rate, first-try success, attempts, tokens, time,
 hosted-equivalent cost and a failure taxonomy.
+
+### Vision critic (optional)
+
+```powershell
+.venv\Scripts\python scripts\run_agent.py specs\bracket.txt --vision-model gemma4:e2b
+```
+
+The checks measure numbers ("bbox 120 × 40 × 5, expected 120 × 40 × 80") but cannot say *why* a part is wrong. With
+`--vision-model`, every attempt that fails goes through `critique` before `repair`: the vision model gets one iso
+view of the part (no title, no spec) and describes in JSON what it sees: which pieces lie flat or stand up and where
+they touch, and where the holes are ("a central cutout with irregular lobes" = bolt holes running into the bore).
+Repair, which has the spec, gets this description as a hint and does the comparing. It is also written to
+`attempt_NN/checks.md` and `report.md`. The critic never decides pass or fail, and if it errors the run simply
+continues without it.
+
+Why blind: a 2B model shown the spec or the failed measurements repeats them back (and invents more, like "8 holes
+instead of 4"); shown the four-view grid, it takes each view for a separate object. One view and no spec made it
+actually look.
+
+[Gemma 4 E2B](https://ollama.com/library/gemma4) (4.6 GB) is the default suggestion because it is small enough for a
+6 GB GPU; any Ollama model that reads images works (`qwen3.5:4b`, `qwen3-vl:4b`, ...). The GPU cannot hold the code
+model and the critic at once, so each critique also costs a model swap.
 
 ## What a run produces
 

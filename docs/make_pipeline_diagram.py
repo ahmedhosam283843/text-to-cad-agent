@@ -8,11 +8,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 LLM, DET, IO = ("#dbeafe", "#2563eb"), ("#f1f5f9", "#64748b"), ("#dcfce7", "#16a34a")
+VIS = ("#f3e8ff", "#9333ea")                                 # optional vision model
 W, H = 2.5, 1.05                                            # box size
 
 fig, ax = plt.subplots(figsize=(16, 8.4), dpi=150)
 ax.set_xlim(0, 17.6)
-ax.set_ylim(-1.3, 9.4)
+ax.set_ylim(-2.6, 9.4)
 ax.axis("off")
 
 
@@ -22,10 +23,10 @@ def lane(y0, y1, title):
     ax.text(0.45, y1 - 0.32, title, fontsize=12.5, weight="bold", color="#3f3f46", va="top")
 
 
-def box(x, y, title, sub, colors, w=W):
+def box(x, y, title, sub, colors, w=W, ls="-"):
     fc, ec = colors
     ax.add_patch(FancyBboxPatch((x - w / 2, y - H / 2), w, H, boxstyle="round,pad=0.02,rounding_size=0.18",
-                                fc=fc, ec=ec, lw=1.8, zorder=2))
+                                fc=fc, ec=ec, lw=1.8, ls=ls, zorder=2))
     ax.text(x, y + 0.2, title, ha="center", va="center", fontsize=12, weight="bold", family="monospace",
             color="#0f172a", zorder=3)
     ax.text(x, y - 0.22, sub, ha="center", va="center", fontsize=9.2, color="#334155", zorder=3, linespacing=1.15)
@@ -42,7 +43,7 @@ def arrow(a, b, label="", rad=0.0, lx=0.0, ly=0.0, dashed=False, color="#475569"
 
 # lanes
 lane(5.0, 9.1, "1 · Understand the spec")
-lane(-0.45, 4.6, "2 · Build and verify")
+lane(-1.7, 4.6, "2 · Build and verify")
 
 # lane 1
 y1 = 6.6
@@ -63,24 +64,28 @@ box(5.0, y2, "generate", "CadQuery script\n+ drill() for holes", LLM, w=2.5)
 box(8.3, y2, "execute", "AST screen → sandbox\n→ STEP, STL, metrics", DET, w=2.7)
 box(11.7, y2, "verify", "checks · score · render\nkeep the best attempt", DET, w=2.7)
 box(15.4, y2, "export", "model.step · model.stl\nrender.png · report.md", IO, w=2.8)
-box(10.0, yr, "repair", "1st: edit · then: rewrite\nfrom the best attempt", LLM, w=2.9)
+box(7.6, yr, "repair", "1st: edit · then: rewrite\nfrom the best attempt", LLM, w=2.9)
+box(12.3, yr, "critique", "vision model reads the render\noptional: --vision-model", VIS, w=2.9, ls="--")
 arrow((2.95, y2), (3.75, y2))
 arrow((6.25, y2), (6.95, y2))
 arrow((9.65, y2), (10.35, y2))
 arrow((13.05, y2), (14.0, y2), "pass, or\nattempt limit", ly=0.82, color="#16a34a")
-arrow((11.9, y2 - H / 2), (11.05, yr + H / 2), "fails,\nattempts left", lx=0.85, ly=0.05, color="#dc2626")
-arrow((8.95, yr + H / 2), (8.1, y2 - H / 2), "new code", lx=-0.8, ly=0.05)
-arrow((11.45, yr), (15.4, y2 - H / 2), "same code again:\nstop early", rad=0.25, lx=1.1, ly=-0.55, dashed=True)
+arrow((12.1, y2 - H / 2), (12.3, yr + H / 2), "fails, attempts left", lx=0.25, ly=0.05, color="#dc2626")
+arrow((10.85, yr), (9.05, yr), "hints", ly=0.22, color="#9333ea")
+arrow((11.0, y2 - H / 2), (8.6, yr + H / 2), "without\ncritique", lx=-0.15, ly=0.05, color="#dc2626")
+arrow((7.6, yr + H / 2), (7.9, y2 - H / 2), "new code", lx=-0.7)
+arrow((7.6, yr - H / 2), (15.4, y2 - H / 2), "same code again: stop early", rad=0.5, lx=0.3, ly=-1.6, dashed=True)
 
 # parse -> checks
 arrow((5.4, y1 - H / 2), (1.75, y2 + H / 2), "complete", rad=-0.15, lx=-0.35, ly=0.2, color="#16a34a")
 
 # legend
-for i, (name, c) in enumerate([("LLM call", LLM), ("deterministic Python", DET), ("input / output", IO)]):
-    x = (5.6, 8.0, 11.4)[i]
-    ax.add_patch(FancyBboxPatch((x, -1.08), 0.32, 0.26, boxstyle="round,pad=0.01,rounding_size=0.05",
+for i, (name, c) in enumerate([("LLM call", LLM), ("deterministic Python", DET), ("input / output", IO),
+                                ("vision model (optional)", VIS)]):
+    x = (3.3, 5.7, 9.1, 12.0)[i]
+    ax.add_patch(FancyBboxPatch((x, -2.38), 0.32, 0.26, boxstyle="round,pad=0.01,rounding_size=0.05",
                                 fc=c[0], ec=c[1], lw=1.4))
-    ax.text(x + 0.45, -0.95, name, va="center", fontsize=9.5, color="#3f3f46")
+    ax.text(x + 0.45, -2.25, name, va="center", fontsize=9.5, color="#3f3f46")
 
 out = Path(__file__).with_name("pipeline.png")
 fig.savefig(out, bbox_inches="tight", facecolor="white")
