@@ -254,7 +254,7 @@ CADAgent/
 |---|---|
 | model that writes the code | `qwen2.5-coder:7b` |
 | model that reads the spec (parse, questions) | `qwen3:8b`, thinking off (`spec_think`) |
-| reasoning of the code and spec models (`--think`, `CADAGENT_THINK`) | model default, spec model off; `low`/`medium`/`high` for gpt-oss |
+| reasoning of the code model (`--think`, `CADAGENT_THINK`) | model default; `low`/`medium`/`high` for gpt-oss |
 | vision model for `critique` | off (`""`); e.g. `gemma4:e2b` |
 | num_ctx (model context length) | 8192 |
 | temperature: parsing / code | 0.0 / 0.3 |

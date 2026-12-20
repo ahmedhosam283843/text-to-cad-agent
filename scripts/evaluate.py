@@ -161,8 +161,8 @@ def main():
     ap.add_argument("--models", nargs="*", default=[Settings().model])
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = same)')
-    ap.add_argument("--think", default=None, help='reasoning of the code and spec models: "true"/"false", '
-                    'or "low"/"medium"/"high" for gpt-oss (default: model default, spec model off)')
+    ap.add_argument("--think", default=None, help='reasoning of the code model: "true"/"false", '
+                    'or "low"/"medium"/"high" for gpt-oss (default: the model\'s default)')
     ap.add_argument("--vision-model", default=None, help="vision model for the critique node (default off)")
     ap.add_argument("--report-only", action="store_true")
     args = ap.parse_args()

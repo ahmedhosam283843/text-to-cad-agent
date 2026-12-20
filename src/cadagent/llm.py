@@ -45,9 +45,11 @@ class LLMClient:
     def _reasoning(self) -> dict:
         if self.role == "vision":                       # describe, do not think; and never run on forever
             return {"reasoning": False, "num_predict": 400}
+        if self.spec:
+            return {"reasoning": self.s.spec_think}
         if self.s.think:
             return {"reasoning": {"true": True, "false": False}.get(self.s.think.lower(), self.s.think)}
-        return {"reasoning": self.s.spec_think} if self.spec else {}
+        return {}
 
     @staticmethod
     def _messages(system: str, user: str, image: Optional[Path] = None) -> list:
@@ -78,7 +80,9 @@ class LLMClient:
         out = runnable.invoke(self._messages(system, user, image))
         usage = self._usage(node, self.model, out["raw"], time.time() - t0)
         if out.get("parsed") is None:
-            raise ValueError(f"structured output failed: {out.get('parsing_error')}")
+            meta = getattr(out["raw"], "response_metadata", None) or {}
+            raise ValueError(f"structured output failed ({self.model}, stop reason {meta.get('done_reason')}, "
+                             f"{usage.output_tokens} tokens out): {out.get('parsing_error')}")
         return out["parsed"], usage
 
 

@@ -82,7 +82,7 @@ Other ways to run:
 | `--max-attempts` | 5 | generate + repair attempts before stopping |
 | `--seed` | 0 | sampling seed, for repeatable runs |
 | `--vision-model` | off | vision model for the `critique` node, e.g. `gemma4:e2b` |
-| `--think` | model default (spec model off) | reasoning of the code and spec models: `true`/`false`, or `low`/`medium`/`high` for gpt-oss |
+| `--think` | model default | reasoning of the code model: `true`/`false`, or `low`/`medium`/`high` for gpt-oss |
 
 Open `runs\<timestamp>_<spec>\render.png` for the views and `report.md` for the checks; `model.step` opens in any
 CAD program.
