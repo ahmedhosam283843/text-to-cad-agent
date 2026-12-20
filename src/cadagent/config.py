@@ -18,6 +18,9 @@ class Settings:
     # "" = off. It never decides pass/fail: the measured checks do.
     vision_model: str = os.getenv("CADAGENT_VISION_MODEL", "")
     spec_think: bool = False       # qwen3 thinking mode: better reading, but much slower on a small GPU
+    # reasoning of the code and spec models, overrides spec_think: "" = default; "true"/"false"; or a level
+    # "low"/"medium"/"high" for models that cannot switch it off (gpt-oss).
+    think: str = os.getenv("CADAGENT_THINK", "")
     base_url: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
     num_ctx: int = int(os.getenv("CADAGENT_NUM_CTX", "8192"))
     keep_alive: str = "30m"

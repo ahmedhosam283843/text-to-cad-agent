@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--text", help="spec text instead of a file")
     ap.add_argument("--model", default=None)
     ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = --model)')
+    ap.add_argument("--think", default=None, help='reasoning of the code and spec models: "true"/"false", '
+                    'or "low"/"medium"/"high" for gpt-oss (default: model default, spec model off)')
     ap.add_argument("--vision-model", default=None,
                     help="vision model that describes failed attempts for repair, e.g. gemma4:e2b (default off)")
     ap.add_argument("--max-attempts", type=int, default=5)
@@ -50,6 +52,8 @@ def main():
         s.spec_model = args.spec_model
     if args.vision_model is not None:
         s.vision_model = args.vision_model
+    if args.think is not None:
+        s.think = args.think
     from cadagent.llm import LLMClient
     LLMClient(s).preflight()
     LLMClient(s, role="spec").preflight()

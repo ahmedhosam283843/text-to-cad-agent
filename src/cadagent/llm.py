@@ -45,6 +45,8 @@ class LLMClient:
     def _reasoning(self) -> dict:
         if self.role == "vision":                       # describe, do not think; and never run on forever
             return {"reasoning": False, "num_predict": 400}
+        if self.s.think:
+            return {"reasoning": {"true": True, "false": False}.get(self.s.think.lower(), self.s.think)}
         return {"reasoning": self.s.spec_think} if self.spec else {}
 
     @staticmethod
