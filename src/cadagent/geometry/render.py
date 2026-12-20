@@ -5,9 +5,13 @@ lines. Faces that meet at less than 20 degrees form one surface; an edge is draw
 changes (a sharp edge, an outline, or one surface seen behind another)."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-import matplotlib
+# Draw off-screen. Set before matplotlib is imported: a notebook (Colab) passes its own backend to child processes
+# in MPLBACKEND, which does not exist outside the notebook and makes the import itself fail.
+os.environ["MPLBACKEND"] = "Agg"
+import matplotlib  # noqa: E402
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402

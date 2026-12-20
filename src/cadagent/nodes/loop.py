@@ -170,7 +170,8 @@ def verify(state: dict, ctx: Ctx) -> dict:
             failed = ", ".join(r.id for r in report.failed()) or "none"
             render_stl(res.stl_path, d / "render.png", f"{state.get('spec_name', '')} attempt {state['attempt']}: "
                        f"score {report.score:.0%}, failing: {failed}")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001  (a missing picture must not stop the run)
+            print(f"warning: no render.png for attempt {state['attempt']}: {e}", flush=True)
             log_event(state["run_dir"], "render", error=str(e))
     else:
         report = CheckReport(results=[CheckResult(id="execution", passed=False, hard=True,
