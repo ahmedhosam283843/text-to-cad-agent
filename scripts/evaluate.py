@@ -68,7 +68,7 @@ def final_failed(summary: dict) -> str:
     return ";".join([best["error_type"]] if best["error_type"] != "geometry" else [_tag(c) for c in best["failed_checks"]])
 
 
-def run_all(specs, seeds, models, max_attempts, out_csv: Path, spec_model=None):
+def run_all(specs, seeds, models, max_attempts, out_csv: Path, spec_model=None, vision_model=None):
     new = not out_csv.exists()
     with open(out_csv, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
@@ -80,7 +80,10 @@ def run_all(specs, seeds, models, max_attempts, out_csv: Path, spec_model=None):
                     s = Settings(model=model, seed=seed, max_attempts=max_attempts, auto=True)
                     if spec_model is not None:
                         s.spec_model = spec_model
+                    if vision_model is not None:
+                        s.vision_model = vision_model
                     label = f"{model} + {s.spec_model}" if s.spec_model and s.spec_model != model else model
+                    label += f" + critic {s.vision_model}" if s.vision_model else ""
                     print(f"=== {label} | {spec.stem} | seed {seed}", flush=True)
                     try:
                         sm = run_spec(spec.read_text(encoding="utf-8"), spec.stem, s, tag=f"s{seed}")
@@ -155,6 +158,7 @@ def main():
     ap.add_argument("--models", nargs="*", default=[Settings().model])
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = same)')
+    ap.add_argument("--vision-model", default=None, help="vision model for the critique node (default off)")
     ap.add_argument("--report-only", action="store_true")
     args = ap.parse_args()
     out_dir = ROOT / "results"
@@ -166,10 +170,14 @@ def main():
             s = Settings(model=m)
             if args.spec_model is not None:
                 s.spec_model = args.spec_model
+            if args.vision_model is not None:
+                s.vision_model = args.vision_model
             LLMClient(s).preflight()
             LLMClient(s, role="spec").preflight()
+            if s.vision_model:
+                LLMClient(s, role="vision").preflight()
         run_all([Path(s) for s in args.specs], list(range(args.seeds)), args.models, args.max_attempts, csv_path,
-                args.spec_model)
+                args.spec_model, args.vision_model)
     report(csv_path, out_dir / "summary.md")
 
 

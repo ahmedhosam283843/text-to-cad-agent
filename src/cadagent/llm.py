@@ -1,7 +1,9 @@
 """Local Ollama models behind one small wrapper. Every call returns usage so cost can be reported."""
 from __future__ import annotations
 
+import base64
 import time
+from pathlib import Path
 from typing import Any, Callable, Optional, Type
 
 from pydantic import BaseModel
@@ -14,10 +16,11 @@ class LLMClient:
     """Thin wrapper: chat(...) -> (text, usage), structured(...) -> (model_obj, usage)."""
 
     def __init__(self, settings: Settings, role: str = "code"):
-        """role "code" uses settings.model; role "spec" uses settings.spec_model (if set)."""
+        """role "code" uses settings.model, "spec" settings.spec_model (if set), "vision" settings.vision_model."""
         self.s = settings
+        self.role = role
         self.spec = role == "spec" and bool(settings.spec_model)
-        self.model = settings.spec_model if self.spec else settings.model
+        self.model = {"spec": settings.spec_model, "vision": settings.vision_model}.get(role) or settings.model
 
     def preflight(self) -> None:
         """Fail early with an actionable message if the local model server/model is missing."""
@@ -37,7 +40,20 @@ class LLMClient:
         from langchain_ollama import ChatOllama
         return ChatOllama(model=self.model, base_url=self.s.base_url, temperature=temperature,
                           seed=seed if seed is not None else self.s.seed, num_ctx=self.s.num_ctx,
-                          keep_alive=self.s.keep_alive, **({"reasoning": self.s.spec_think} if self.spec else {}))
+                          keep_alive=self.s.keep_alive, **self._reasoning())
+
+    def _reasoning(self) -> dict:
+        if self.role == "vision":                       # describe, do not think; and never run on forever
+            return {"reasoning": False, "num_predict": 400}
+        return {"reasoning": self.s.spec_think} if self.spec else {}
+
+    @staticmethod
+    def _messages(system: str, user: str, image: Optional[Path] = None) -> list:
+        if image is None:
+            return [("system", system), ("human", user)]
+        b64 = base64.b64encode(Path(image).read_bytes()).decode()
+        return [("system", system), ("human", [{"type": "text", "text": user},
+                                               {"type": "image_url", "image_url": f"data:image/png;base64,{b64}"}])]
 
     @staticmethod
     def _usage(node: str, model: str, msg: Any, dt: float) -> LLMUsage:
@@ -51,11 +67,13 @@ class LLMClient:
         msg = llm.invoke([("system", system), ("human", user)])
         return msg.content, self._usage(node, self.model, msg, time.time() - t0)
 
-    def structured(self, node: str, system: str, user: str, schema: Type[BaseModel], temperature: float = 0.0):
+    def structured(self, node: str, system: str, user: str, schema: Type[BaseModel], temperature: float = 0.0,
+                   image: Optional[Path] = None):
+        """JSON answer validated against `schema`; `image` (a PNG) is shown to the model with the user text."""
         llm = self._chat_model(temperature, None)
         runnable = llm.with_structured_output(schema, include_raw=True, method="json_schema")
         t0 = time.time()
-        out = runnable.invoke([("system", system), ("human", user)])
+        out = runnable.invoke(self._messages(system, user, image))
         usage = self._usage(node, self.model, out["raw"], time.time() - t0)
         if out.get("parsed") is None:
             raise ValueError(f"structured output failed: {out.get('parsing_error')}")
@@ -73,7 +91,7 @@ class ScriptedLLM(LLMClient):
     def chat(self, node, system, user, temperature, seed=None):
         return self.responder(node, system, user), LLMUsage(node=node, model="scripted")
 
-    def structured(self, node, system, user, schema, temperature=0.0):
+    def structured(self, node, system, user, schema, temperature=0.0, image=None):
         out = self.responder(node, system, user)
         if isinstance(out, dict):
             out = schema.model_validate(out)

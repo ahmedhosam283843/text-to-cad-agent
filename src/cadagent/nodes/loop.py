@@ -15,7 +15,7 @@ from pathlib import Path
 from ..checks import derive_checks as _derive
 from ..checks import run_checks
 from ..config import ROOT
-from ..schemas import AttemptRecord, CheckReport, CheckResult, ExecResult, PartSpec
+from ..schemas import AttemptRecord, CheckReport, CheckResult, Critique, ExecResult, PartSpec
 from .common import (Ctx, attempt_dir, code_hash, extract_code, load_prompt, log_event,
                      spec_block, write_json)
 
@@ -193,7 +193,38 @@ def verify(state: dict, ctx: Ctx) -> dict:
 def route_after_verify(state: dict) -> str:
     if state["report"].passed or state["attempt"] >= state["max_attempts"]:
         return "export"
-    return "repair"
+    return "critique" if state.get("critic") and state["exec_result"].ok else "repair"
+
+
+# ------------------------------------------------------------------ critique (optional, --vision-model)
+# A vision model describes the iso view of a failed attempt in plain words: which plates stand up, where they touch,
+# where the holes are. It is NOT shown the spec: a small model given the spec (or the failed measurements) repeats
+# it back instead of looking. Repair has the spec and compares. Pass/fail is still decided by the measured checks.
+def critique(state: dict, ctx: Ctx) -> dict:
+    d = attempt_dir(state["run_dir"], state["attempt"])
+    try:
+        from ..geometry.render import render_iso
+        render_iso(state["exec_result"].stl_path, d / "iso.png")
+        out, usage = ctx.vision_llm.structured("critique", load_prompt("vision_critic.md"),
+                                               "Describe the part in the image.", Critique, image=d / "iso.png")
+    except Exception as e:  # noqa: BLE001  (a missing description must never stop the run)
+        log_event(state["run_dir"], "critique", attempt=state["attempt"], error=str(e))
+        return {}
+    seen = {"attempt": state["attempt"], "pieces": out.pieces.strip(), "holes": out.holes.strip()}
+    with open(d / "checks.md", "a", encoding="utf-8") as f:
+        f.write(f"\n## Vision model ({ctx.vision_llm.model}), iso.png\n\n- Pieces: {seen['pieces']}\n"
+                f"- Holes: {seen['holes']}\n")
+    log_event(state["run_dir"], "critique", attempt=state["attempt"], critique=out, usage=usage)
+    return {"critiques": [seen], "usage": [usage]}
+
+
+def _with_critique(hints: str, state: dict, attempt: int) -> str:
+    """Add what the vision model saw in `attempt` to the repair hints."""
+    seen = [c for c in state.get("critiques", []) if c["attempt"] == attempt]
+    if not seen:
+        return hints
+    return ((hints or "## Hints\n") + "- What the part looks like (a vision model's description; it can be wrong, "
+            f"so compare it with the spec): Pieces: {seen[0]['pieces']} Holes: {seen[0]['holes']}\n")
 
 
 # ------------------------------------------------------------------ repair
@@ -242,6 +273,7 @@ def repair(state: dict, ctx: Ctx) -> dict:
         base, code = last, state["code"]
         problem, hints = _problem_text(state["exec_result"], state["report"])
         note = f" (attempt {last.attempt})"
+    hints = _with_critique(hints, state, base.attempt)
     history = "## All attempts so far\n" + "\n".join(f"- attempt {h.attempt}: {_outcome(h)}" for h in hist) + "\n"
     user = (load_prompt("repair.md").replace("{base_note}", note)
             .replace("{spec_block}", spec_block(spec, state["checks"])).replace("{code}", code.strip())
@@ -307,7 +339,8 @@ def export(state: dict, ctx: Ctx) -> dict:
         "stop_reason": ("passed" if status == "success" else "no new code" if state.get("stalled")
                         else "attempt limit"),
         "final_attempt": best.attempt if best else None, "final_score": best.score if best else 0.0,
-        "model": ctx.llm.model, "spec_model": ctx.spec_llm.model, "clarified": bool(state.get("clarified")), "clarify_rounds": state.get("rounds", 0),
+        "model": ctx.llm.model, "spec_model": ctx.spec_llm.model,
+        "vision_model": ctx.vision_llm.model if ctx.vision_llm else None, "clarified": bool(state.get("clarified")), "clarify_rounds": state.get("rounds", 0),
         "input_tokens": sum(u.input_tokens for u in usage), "output_tokens": sum(u.output_tokens for u in usage),
         "llm_calls": len(usage), "llm_time_s": round(sum(u.duration_s for u in usage), 2),
         "wall_time_s": round(time.time() - state.get("t_start", time.time()), 2),
@@ -339,6 +372,9 @@ def _report_md(state: dict, summary: dict, best: AttemptRecord | None, best_repo
           "| # | result | score | failed checks |", "|---|---|---|---|"]
     L += [f"| {h['attempt']} | {'pass' if h['passed'] else h['error_type']} | {h['score']:.2f} | "
           f"{', '.join(h['failed_checks'])} |" for h in summary["attempt_history"]]
+    if state.get("critiques"):
+        L += ["", f"## Vision model ({summary['vision_model']}): what it saw, given to repair", ""]
+        L += [f"- attempt {c['attempt']}: {c['pieces']} {c['holes']}" for c in state["critiques"]]
     if summary["stop_reason"] == "no new code":
         L += ["", "Stopped early: the model only returned code that had already been tried."]
     L += ["", f"Model {summary['model']}: {summary['llm_calls']} LLM calls, {summary['input_tokens']} in / "

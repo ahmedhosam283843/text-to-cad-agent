@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--text", help="spec text instead of a file")
     ap.add_argument("--model", default=None)
     ap.add_argument("--spec-model", default=None, help='model that reads the spec (default qwen3:8b; "" = --model)')
+    ap.add_argument("--vision-model", default=None,
+                    help="vision model that describes failed attempts for repair, e.g. gemma4:e2b (default off)")
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--auto", action="store_true", help="do not ask, accept default assumptions")
@@ -46,9 +48,13 @@ def main():
         s.model = args.model
     if args.spec_model is not None:
         s.spec_model = args.spec_model
+    if args.vision_model is not None:
+        s.vision_model = args.vision_model
     from cadagent.llm import LLMClient
     LLMClient(s).preflight()
     LLMClient(s, role="spec").preflight()
+    if s.vision_model:
+        LLMClient(s, role="vision").preflight()
     summary = run_spec(text, name, s, answer_fn=None if args.auto else ask_cli)
     print(json.dumps({k: summary[k] for k in ("status", "attempts", "input_tokens", "output_tokens",
                                                "wall_time_s", "run_dir")}, indent=2))

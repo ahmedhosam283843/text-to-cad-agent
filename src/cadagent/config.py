@@ -14,7 +14,10 @@ class Settings:
     # reads the spec (parse, clarifying questions): a general reasoning model reads shapes better than a coder.
     # "" = use `model` for everything.
     spec_model: str = os.getenv("CADAGENT_SPEC_MODEL", "qwen3:8b")
-    spec_think: bool = False        # qwen3 thinking mode: better reading, but much slower on a small GPU
+    # describes the iso view of a failed attempt in plain words, as a hint for repair, e.g. "gemma4:e2b".
+    # "" = off. It never decides pass/fail: the measured checks do.
+    vision_model: str = os.getenv("CADAGENT_VISION_MODEL", "")
+    spec_think: bool = False       # qwen3 thinking mode: better reading, but much slower on a small GPU
     base_url: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
     num_ctx: int = int(os.getenv("CADAGENT_NUM_CTX", "8192"))
     keep_alive: str = "30m"

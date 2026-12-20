@@ -134,6 +134,13 @@ class ExecResult(BaseModel):
     stl_path: Optional[str] = None
 
 
+class Critique(BaseModel):
+    """What a vision model sees in the iso view of a failed attempt, described without the spec (so it cannot just
+    repeat it). Repair, which has the spec, does the comparing. Advice only, never a check."""
+    pieces: str = Field(description="each plate, disc or block: flat or upright, and where it touches the others")
+    holes: str = Field(description="which piece each hole is on, and whether any hole runs into another or an edge")
+
+
 class LLMUsage(BaseModel):
     node: str
     model: str
@@ -179,4 +186,6 @@ class AgentState(TypedDict, total=False):
     best: Optional[AttemptRecord]
     best_report: Optional[CheckReport]
     stalled: bool                   # repair produced only code that was already tried -> stop early
+    critic: bool                    # a vision model is set: failed attempts go through critique before repair
+    critiques: Annotated[list[dict], operator.add]     # {"attempt": n, "pieces": str, "holes": str} per critiqued attempt
     status: str

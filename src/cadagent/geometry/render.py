@@ -55,11 +55,21 @@ def _view(mesh: trimesh.Trimesh, eye, up, surface: np.ndarray) -> np.ndarray:
     return img
 
 
-def render_stl(stl_path: str | Path, png_path: str | Path, title: str = "") -> None:
-    """Draw iso, front, side and top views of an STL into one PNG with a title."""
+def _load(stl_path: str | Path) -> tuple[trimesh.Trimesh, np.ndarray]:
     mesh = trimesh.load_mesh(str(stl_path))
     smooth = mesh.face_adjacency[mesh.face_adjacency_angles < np.radians(20)]
-    surface = trimesh.graph.connected_component_labels(smooth, node_count=len(mesh.faces))
+    return mesh, trimesh.graph.connected_component_labels(smooth, node_count=len(mesh.faces))
+
+
+def render_iso(stl_path: str | Path, png_path: str | Path) -> None:
+    """Only the iso view, without title or labels (for the vision critic: one picture, nothing to read)."""
+    mesh, surface = _load(stl_path)
+    plt.imsave(png_path, _view(mesh, *VIEWS["iso"], surface))
+
+
+def render_stl(stl_path: str | Path, png_path: str | Path, title: str = "") -> None:
+    """Draw iso, front, side and top views of an STL into one PNG with a title."""
+    mesh, surface = _load(stl_path)
     fig, axes = plt.subplots(2, 2, figsize=(8, 8.4), dpi=110)
     for ax, (name, (eye, up)) in zip(axes.flat, VIEWS.items()):
         ax.imshow(_view(mesh, eye, up, surface))

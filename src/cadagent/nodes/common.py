@@ -6,6 +6,7 @@ import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 from ..config import PROMPTS_DIR, Settings
 from ..llm import LLMClient
@@ -17,6 +18,7 @@ class Ctx:
     settings: Settings
     llm: LLMClient           # writes code (generate, repair)
     spec_llm: LLMClient      # reads the spec (parse, clarifying questions)
+    vision_llm: Optional[LLMClient] = None   # looks at renders of failed attempts (critique); None = off
 
 
 def load_prompt(name: str) -> str:
