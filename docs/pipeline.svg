@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 408" width="880" height="408" role="img" aria-labelledby="t d">
+<title id="t">CADAgent pipeline</title>
+<desc id="d">A written spec is parsed; missing values are asked for. Checks are derived from the spec, a model writes CadQuery code, a sandbox builds the solid and Python measures it. If a check fails, an optional vision model describes the picture and the model repairs the script; if all pass, the part is exported.</desc>
+<style>.m{font:600 15px ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}.s{font:12.5px system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}@media (prefers-reduced-motion:reduce){.a{display:none}}</style>
+<defs><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#13263a"/></pattern>
+<marker id="h0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#4a6480"/></marker>
+<marker id="h1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#3fb950"/></marker>
+<marker id="h2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#f85149"/></marker>
+</defs>
+<rect width="880" height="408" rx="10" fill="#0d1b2a"/><rect width="880" height="408" rx="10" fill="url(#g)"/>
+<path d="M192 145L242 145" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M368 116L368 78" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<text class="s" x="378" y="101" text-anchor="start" fill="#9db2c7">value missing?</text>
+<path d="M288 78L288 116" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<text class="s" x="278" y="101" text-anchor="end" fill="#9db2c7">answers</text>
+<path d="M414 145L464 145" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M636 145L686 145" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M772 174L772 220" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M686 249L636 249" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M464 249L414 249" stroke="#3fb950" stroke-width="1.8" fill="none" marker-end="url(#h1)"/>
+<text class="s" x="439" y="239" text-anchor="middle" fill="#3fb950">pass</text>
+<path d="M242 249L192 249" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M550 278L550 324" stroke="#f85149" stroke-width="1.8" fill="none" marker-end="url(#h2)"/>
+<text class="s" x="559" y="305" text-anchor="start" fill="#f85149">fail</text>
+<path d="M636 353L686 353" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<path d="M772 324L772 278" stroke="#4a6480" stroke-width="1.8" fill="none" marker-end="url(#h0)"/>
+<text class="s" x="781" y="305" text-anchor="start" fill="#9db2c7">new script</text>
+<g class="a"><circle r="6.5" fill="#58a6ff"><animateMotion path="M106 145L328 145L368 145L368 49L288 49L288 145L550 145L772 145L772 249L550 249L550 353L772 353L772 249L550 249L328 249L106 249" dur="15s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.93;1"/><animate attributeName="fill" dur="15s" repeatCount="indefinite" calcMode="discrete" values="#58a6ff;#f85149;#3fb950" keyTimes="0;0.5123;0.7608"/></circle></g>
+<rect x="242" y="20" width="172" height="58" rx="9" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/>
+<rect class="a" x="242" y="20" width="172" height="58" rx="9" fill="#8fa6bd" fill-opacity=".16" stroke="#8fa6bd" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.1037;0.1117;0.1692;0.1892;1.0000"/></rect>
+<text class="m" x="328.0" y="45" text-anchor="middle" fill="#e6edf3">ask_human</text><text class="s" x="328.0" y="64" text-anchor="middle" fill="#9db2c7">questions + defaults</text>
+<rect x="20" y="116" width="172" height="58" rx="9" fill="#112336" stroke="#3fb950" stroke-width="1.6"/>
+<rect class="a" x="20" y="116" width="172" height="58" rx="9" fill="#3fb950" fill-opacity=".16" stroke="#3fb950" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0.0000;0.0080;0.0328;0.0528;1.0000"/></rect>
+<text class="m" x="106.0" y="141" text-anchor="middle" fill="#e6edf3">spec.txt</text><text class="s" x="106.0" y="160" text-anchor="middle" fill="#9db2c7">a written part spec</text>
+<rect x="242" y="116" width="172" height="58" rx="9" fill="#112336" stroke="#58a6ff" stroke-width="1.6"/>
+<rect class="a" x="242" y="116" width="172" height="58" rx="9" fill="#58a6ff" fill-opacity=".16" stroke="#58a6ff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0;1;1;0;0" keyTimes="0.0000;0.0518;0.0598;0.1174;0.1374;0.1708;0.1788;0.2363;0.2563;1.0000"/></rect>
+<text class="m" x="328.0" y="141" text-anchor="middle" fill="#e6edf3">parse_spec</text><text class="s" x="328.0" y="160" text-anchor="middle" fill="#9db2c7">text → generic PartSpec</text>
+<rect x="464" y="116" width="172" height="58" rx="9" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/>
+<rect class="a" x="464" y="116" width="172" height="58" rx="9" fill="#8fa6bd" fill-opacity=".16" stroke="#8fa6bd" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2706;0.2786;0.3362;0.3562;1.0000"/></rect>
+<text class="m" x="550.0" y="141" text-anchor="middle" fill="#e6edf3">derive_checks</text><text class="s" x="550.0" y="160" text-anchor="middle" fill="#9db2c7">tests from the spec</text>
+<rect x="686" y="116" width="172" height="58" rx="9" fill="#112336" stroke="#58a6ff" stroke-width="1.6"/>
+<rect class="a" x="686" y="116" width="172" height="58" rx="9" fill="#58a6ff" fill-opacity=".16" stroke="#58a6ff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.3552;0.3632;0.4208;0.4408;1.0000"/></rect>
+<text class="m" x="772.0" y="141" text-anchor="middle" fill="#e6edf3">generate</text><text class="s" x="772.0" y="160" text-anchor="middle" fill="#9db2c7">writes CadQuery code</text>
+<rect x="686" y="220" width="172" height="58" rx="9" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/>
+<rect class="a" x="686" y="220" width="172" height="58" rx="9" fill="#8fa6bd" fill-opacity=".16" stroke="#8fa6bd" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0;1;1;0;0" keyTimes="0.0000;0.3949;0.4029;0.4604;0.4804;0.6434;0.6514;0.7089;0.7289;1.0000"/></rect>
+<text class="m" x="772.0" y="245" text-anchor="middle" fill="#e6edf3">execute</text><text class="s" x="772.0" y="264" text-anchor="middle" fill="#9db2c7">sandbox → solid</text>
+<rect x="464" y="220" width="172" height="58" rx="9" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/>
+<rect class="a" x="464" y="220" width="172" height="58" rx="9" fill="#8fa6bd" fill-opacity=".16" stroke="#8fa6bd" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0;1;1;0;0" keyTimes="0.0000;0.4795;0.4875;0.5450;0.5650;0.7280;0.7360;0.7935;0.8135;1.0000"/></rect>
+<text class="m" x="550.0" y="245" text-anchor="middle" fill="#e6edf3">verify</text><text class="s" x="550.0" y="264" text-anchor="middle" fill="#9db2c7">measures the solid</text>
+<rect x="242" y="220" width="172" height="58" rx="9" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/>
+<rect class="a" x="242" y="220" width="172" height="58" rx="9" fill="#8fa6bd" fill-opacity=".16" stroke="#8fa6bd" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.8126;0.8206;0.8782;0.8982;1.0000"/></rect>
+<text class="m" x="328.0" y="245" text-anchor="middle" fill="#e6edf3">export</text><text class="s" x="328.0" y="264" text-anchor="middle" fill="#9db2c7">passing or best attempt</text>
+<rect x="20" y="220" width="172" height="58" rx="9" fill="#112336" stroke="#3fb950" stroke-width="1.6"/>
+<rect class="a" x="20" y="220" width="172" height="58" rx="9" fill="#3fb950" fill-opacity=".16" stroke="#3fb950" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0.0000;0.8972;0.9052;0.9950;1.0000"/></rect>
+<text class="m" x="106.0" y="245" text-anchor="middle" fill="#e6edf3">model.step</text><text class="s" x="106.0" y="264" text-anchor="middle" fill="#9db2c7">STL, script, report</text>
+<rect x="464" y="324" width="172" height="58" rx="9" fill="#112336" stroke="#bc8cff" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect class="a" x="464" y="324" width="172" height="58" rx="9" fill="#bc8cff" fill-opacity=".16" stroke="#bc8cff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.5191;0.5271;0.5847;0.6047;1.0000"/></rect>
+<text class="m" x="550.0" y="349" text-anchor="middle" fill="#e6edf3">critique</text><text class="s" x="550.0" y="368" text-anchor="middle" fill="#9db2c7">describes the picture</text>
+<rect x="686" y="324" width="172" height="58" rx="9" fill="#112336" stroke="#58a6ff" stroke-width="1.6"/>
+<rect class="a" x="686" y="324" width="172" height="58" rx="9" fill="#58a6ff" fill-opacity=".16" stroke="#58a6ff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.6037;0.6117;0.6693;0.6893;1.0000"/></rect>
+<text class="m" x="772.0" y="349" text-anchor="middle" fill="#e6edf3">repair</text><text class="s" x="772.0" y="368" text-anchor="middle" fill="#9db2c7">fixes what failed</text>
+<rect x="24" y="331" width="16" height="13" rx="3" fill="#112336" stroke="#58a6ff" stroke-width="1.6"/><text class="s" x="48" y="342" fill="#e6edf3">LLM</text>
+<rect x="214" y="331" width="16" height="13" rx="3" fill="#112336" stroke="#8fa6bd" stroke-width="1.6"/><text class="s" x="238" y="342" fill="#e6edf3">plain Python</text>
+<rect x="24" y="357" width="16" height="13" rx="3" fill="#112336" stroke="#bc8cff" stroke-width="1.6" stroke-dasharray="3 2"/><text class="s" x="48" y="368" fill="#e6edf3">vision model (optional)</text>
+<rect x="214" y="357" width="16" height="13" rx="3" fill="#112336" stroke="#3fb950" stroke-width="1.6"/><text class="s" x="238" y="368" fill="#e6edf3">input / output</text>
+</svg>

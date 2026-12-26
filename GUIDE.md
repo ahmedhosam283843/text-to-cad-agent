@@ -1,6 +1,6 @@
 # CADAgent guide: how everything works, file by file
 
-This guide explains the whole project. For setup and commands only, see [README.md](README.md).
+This guide explains the whole project. For a short overview, see [README.md](README.md).
 
 **Contents**
 
@@ -230,15 +230,17 @@ CADAgent/
 │   └── prompts/           text sent to the LLM
 ├── scripts/               command-line tools
 ├── tests/                 tests that need no LLM
-└── runs/ results/ slides/ outputs and presentation
+├── docs/                  README visuals
+└── runs/ results/         evaluation runs and tables
 ```
 
 ### Project root
 
 | File | Purpose |
 |---|---|
-| [README.md](README.md) | Setup, commands, output layout, verification table |
+| [README.md](README.md) | Overview, results, quick start |
 | `GUIDE.md` | This document |
+| [docs/](docs/) | The README visuals: `pipeline.svg`, and `demo.gif` / `results.gif` drawn from real runs by [make_visuals.py](docs/make_visuals.py) |
 | [pyproject.toml](pyproject.toml) | Package name, Python version, dependencies, test settings |
 | [.gitignore](.gitignore) | Keeps the virtual environment and caches out of Git |
 
@@ -392,6 +394,49 @@ ollama pull qwen3:8b
 .venv\Scripts\python -m pytest -q                                           # no LLM needed
 ```
 
+At the questions, answer all open items in one line (for example `bolt circle 114.3 mm, material aluminium`) or press Enter to accept the defaults. On a 6 GB GPU, set `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` before starting Ollama to save memory.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--auto` | off | accept the suggested defaults instead of asking |
+| `--model` (`--models` in evaluate.py) | `qwen2.5-coder:7b` | model that writes and repairs the code |
+| `--spec-model` | `qwen3:8b` | model that reads the spec; `""` uses the code model for everything |
+| `--vision-model` | off | vision model for the `critique` node, e.g. `gemma4:e2b` |
+| `--think` | model default | reasoning of the code model: `true`/`false`, or `low`/`medium`/`high` for gpt-oss |
+| `--max-attempts` | 5 | generate + repair attempts before stopping |
+| `--seed` (`--seeds N` in evaluate.py) | 0 | sampling seed, for repeatable runs |
+
+### Bigger models on Google Colab
+
+The results in the README come from `gpt-oss:20b` (spec and code, `--think low`) and `qwen3.5:9b` (critic) on a Colab T4 with 16 GB. Choose a T4 runtime, then run these cells:
+
+```python
+# 1. Ollama
+!apt-get -qq install -y zstd pciutils lshw > /dev/null
+!curl -fsSL https://ollama.com/install.sh | sh
+import subprocess, time
+subprocess.Popen(["ollama", "serve"], stdout=open("/content/ollama.log", "w"), stderr=subprocess.STDOUT)
+time.sleep(5)
+!ollama pull gpt-oss:20b
+!ollama pull qwen3.5:9b
+```
+
+```python
+# 2. The project, in its own Python 3.12
+%cd /content
+!git clone https://github.com/ahmedhosam283843/text-to-cad-agent.git
+%cd /content/text-to-cad-agent
+!pip -q install uv && uv venv -q -p 3.12 .venv && uv pip install -q -p .venv -e .
+```
+
+```python
+# 3. The evaluation. New rows are appended, so move the published CSV away first
+!mv results/results.csv results/published.csv
+!.venv/bin/python scripts/evaluate.py --seeds 5 --models gpt-oss:20b --spec-model gpt-oss:20b --think low --vision-model qwen3.5:9b
+```
+
+The Colab disk is wiped when the session ends, so download `runs/` and `results/` or copy them to Drive.
+
 ## 9. How to change things
 
 | Goal | Where |
@@ -408,11 +453,13 @@ ollama pull qwen3:8b
 
 ## 10. Status and limits
 
-**Status:** 35 offline tests pass. The first evaluation with `qwen2.5-coder:7b`, before the repair and parse-prompt changes, is in `results/baseline_summary.md`.
+**Status:** 35 offline tests pass. The published evaluation (3 specs × 5 seeds, `gpt-oss:20b` with the `qwen3.5:9b` critic) passes 7 of 15 runs: [results/summary.md](results/summary.md), with every run in [runs/](runs/).
 
 **Limits:**
 
 - The checks trust the parsed spec. If the LLM misreads the shape or computes the wrong envelope, a wrong part can pass (e.g. an L bracket read as a flat plate), or a right one fail.
+- The outline is not checked. A square plate has the same bounding box as a disc, so one published wheel spacer (seed 3) is square and still passed.
+- The spec is parsed again after each question round, and the new parse can lose something the first one had. In the published sensor bracket runs it lost the 1 kg load, so the `engineering` check was not created.
 - There is no volume check, because that would need a formula per part type. Extra or missing material inside the envelope can go unnoticed if it doesn't change the size, holes or thickness.
 - Hole positions are not checked, only count, size, completeness and circular patterns. For example, all holes of an L bracket on one leg would pass.
 - The `thickness` check assumes most of the surface belongs to walls of the nominal thickness. That's true for plates, sheets and discs, but not for chunky parts with varying wall thickness.
