@@ -1,0 +1,51 @@
+{
+  "spec": "wheel_spacer",
+  "status": "success",
+  "success": true,
+  "attempts": 1,
+  "max_attempts": 5,
+  "pass_at_1": true,
+  "stop_reason": "passed",
+  "final_attempt": 1,
+  "final_score": 1.0,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": true,
+  "clarify_rounds": 1,
+  "input_tokens": 3771,
+  "output_tokens": 1767,
+  "llm_calls": 4,
+  "llm_time_s": 46.52,
+  "wall_time_s": 52.43,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "adf798ae909c",
+      "passed": true,
+      "score": 1.0,
+      "error_type": null,
+      "failed_checks": []
+    }
+  ],
+  "assumptions": [],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "4",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_172608_wheel_spacer_s4"
+}

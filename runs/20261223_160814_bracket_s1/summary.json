@@ -1,0 +1,98 @@
+{
+  "spec": "bracket",
+  "status": "partial",
+  "success": false,
+  "attempts": 5,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "attempt limit",
+  "final_attempt": 1,
+  "final_score": 0.7142857142857143,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": true,
+  "clarify_rounds": 1,
+  "input_tokens": 14867,
+  "output_tokens": 8098,
+  "llm_calls": 12,
+  "llm_time_s": 563.95,
+  "wall_time_s": 594.89,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "b63371230ebc",
+      "passed": false,
+      "score": 0.7142857142857143,
+      "error_type": "geometry",
+      "failed_checks": [
+        "bbox",
+        "holes"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "4c665fab56dd",
+      "passed": false,
+      "score": 0.7142857142857143,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes",
+        "thickness"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "e9fa5cfb5f40",
+      "passed": false,
+      "score": 0.7142857142857143,
+      "error_type": "geometry",
+      "failed_checks": [
+        "bbox",
+        "holes"
+      ]
+    },
+    {
+      "attempt": 4,
+      "code_hash": "c8abcdd9f1fc",
+      "passed": false,
+      "score": 0.7142857142857143,
+      "error_type": "geometry",
+      "failed_checks": [
+        "bbox",
+        "holes"
+      ]
+    },
+    {
+      "attempt": 5,
+      "code_hash": "dc673af197cf",
+      "passed": false,
+      "score": 0.7142857142857143,
+      "error_type": "geometry",
+      "failed_checks": [
+        "bbox",
+        "holes"
+      ]
+    }
+  ],
+  "assumptions": [],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "1",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_160814_bracket_s1"
+}

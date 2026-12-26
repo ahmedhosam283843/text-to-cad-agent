@@ -1,0 +1,11 @@
+# Attempt 3: PASS
+
+| check | hard | pass | measured | expected |
+|---|---|---|---|---|
+| valid_solid | Y | PASS | solids=1 valid=True closed=True watertight=True | solids=1 valid closed watertight |
+| parametric | Y | PASS | thickness_mm+1 -> dV=+13469.6, valid=True | valid, dV>0 |
+| bbox | Y | PASS | [150.00, 150.00, 20.00] | [150.00, 150.00, 20.00] |
+| holes | Y | PASS | 5xØ15.0, 1xØ65.0 | 1xØ65.0, 5xØ15.0 |
+| through | Y | PASS | min length 20.00, partial=0 | >= 19.90, all complete |
+| wall | Y | PASS | p1=5.203 min=5.005 | >= 2.85 |
+| thickness | Y | PASS | median 20.0 | 20 ± 5% |

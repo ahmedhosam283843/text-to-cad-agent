@@ -1,0 +1,54 @@
+{
+  "spec": "wheel_spacer",
+  "status": "success",
+  "success": true,
+  "attempts": 1,
+  "max_attempts": 5,
+  "pass_at_1": true,
+  "stop_reason": "passed",
+  "final_attempt": 1,
+  "final_score": 1.0,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": true,
+  "clarify_rounds": 1,
+  "input_tokens": 3819,
+  "output_tokens": 1875,
+  "llm_calls": 4,
+  "llm_time_s": 50.58,
+  "wall_time_s": 55.61,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "21911a279146",
+      "passed": true,
+      "score": 1.0,
+      "error_type": null,
+      "failed_checks": []
+    }
+  ],
+  "assumptions": [
+    "Bolt holes are placed at 0\u00b0, 72\u00b0, 144\u00b0, 216\u00b0, and 288\u00b0 around the disc centre.",
+    "The bolt\u2011hole circle has a radius of 45\u202fmm (diameter 90\u202fmm)."
+  ],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "3",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_172512_wheel_spacer_s3"
+}

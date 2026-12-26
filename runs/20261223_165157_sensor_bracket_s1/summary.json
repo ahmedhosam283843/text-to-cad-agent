@@ -1,0 +1,93 @@
+{
+  "spec": "sensor_bracket",
+  "status": "partial",
+  "success": false,
+  "attempts": 5,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "attempt limit",
+  "final_attempt": 1,
+  "final_score": 0.8571428571428571,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": true,
+  "clarify_rounds": 2,
+  "input_tokens": 15790,
+  "output_tokens": 4956,
+  "llm_calls": 14,
+  "llm_time_s": 488.89,
+  "wall_time_s": 517.3,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "bf962715053e",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "179804d664a0",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "767cdb010aaf",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 4,
+      "code_hash": "5e98de6ec3da",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 5,
+      "code_hash": "d69f39600017",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    }
+  ],
+  "assumptions": [],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "1",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_165157_sensor_bracket_s1"
+}

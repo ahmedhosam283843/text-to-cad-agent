@@ -1,0 +1,73 @@
+{
+  "spec": "sensor_bracket",
+  "status": "partial",
+  "success": false,
+  "attempts": 3,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "no new code",
+  "final_attempt": 1,
+  "final_score": 0.8571428571428571,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": true,
+  "clarify_rounds": 2,
+  "input_tokens": 15265,
+  "output_tokens": 4828,
+  "llm_calls": 13,
+  "llm_time_s": 401.13,
+  "wall_time_s": 417.94,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "0262c67a82e1",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "bbb1b8a4f8a4",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "b4d0fc86fe7e",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "holes"
+      ]
+    }
+  ],
+  "assumptions": [],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "2",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_170035_sensor_bracket_s2"
+}

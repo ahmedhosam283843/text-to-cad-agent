@@ -1,0 +1,71 @@
+{
+  "spec": "wheel_spacer",
+  "status": "success",
+  "success": true,
+  "attempts": 3,
+  "max_attempts": 5,
+  "pass_at_1": false,
+  "stop_reason": "passed",
+  "final_attempt": 3,
+  "final_score": 1.0,
+  "model": "gpt-oss:20b",
+  "spec_model": "gpt-oss:20b",
+  "vision_model": "qwen3.5:9b",
+  "clarified": false,
+  "clarify_rounds": 0,
+  "input_tokens": 7835,
+  "output_tokens": 2855,
+  "llm_calls": 6,
+  "llm_time_s": 252.97,
+  "wall_time_s": 275.44,
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "code_hash": "c18d50b12a54",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "through"
+      ]
+    },
+    {
+      "attempt": 2,
+      "code_hash": "32e532727f38",
+      "passed": false,
+      "score": 0.8571428571428571,
+      "error_type": "geometry",
+      "failed_checks": [
+        "through"
+      ]
+    },
+    {
+      "attempt": 3,
+      "code_hash": "f610784b6827",
+      "passed": true,
+      "score": 1.0,
+      "error_type": null,
+      "failed_checks": []
+    }
+  ],
+  "assumptions": [],
+  "config": {
+    "model": "gpt-oss:20b",
+    "spec_model": "gpt-oss:20b",
+    "vision_model": "qwen3.5:9b",
+    "spec_think": "False",
+    "think": "low",
+    "base_url": "http://localhost:11434",
+    "num_ctx": "8192",
+    "keep_alive": "30m",
+    "seed": "1",
+    "temp_parse": "0.0",
+    "temp_codegen": "0.3",
+    "max_attempts": "5",
+    "max_clarify_rounds": "2",
+    "exec_timeout_s": "60",
+    "auto": "True",
+    "runs_dir": "/content/text-to-cad-agent/runs"
+  },
+  "run_dir": "/content/text-to-cad-agent/runs/20261223_172007_wheel_spacer_s1"
+}
